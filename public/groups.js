@@ -12,7 +12,7 @@ function signIn(available){
  groupPage(`<section class="accountIntro">
   <div class="gather">${[1,0,2].map(i=>face(i)).join('')}</div>
   <h1>${route==='invite'?'Join your friends':route==='save'?'Keep this result':'Your friend groups'}</h1>
-  <p>Sign in to share a game history, keep track of wins, and take turns hosting.</p>
+  <p>Sign in to share game history, track wins, and take turns hosting. It’s free.</p>
   <div id="googleButton">${available?'Loading Google sign-in…':'Google sign-in isn’t set up here yet.'}</div>
   <a class="textLink" href="/">Keep playing as a guest ${ico('right',16)}</a>
  </section>`)
@@ -39,7 +39,6 @@ async function loadGoogle(){
  window.google.accounts.id.renderButton(target,{type:'standard',shape:'pill',size:'large',text:'continue_with',theme:'outline'})
 }
 
-const planLabel=g=>g.plan==='complimentary'?'Complimentary':g.trial.complete?'Trial complete · Unlocked in beta':`${g.trial.used} of ${g.trial.total} trial games · Unlocked in beta`
 const groupBack=()=>`<a class="backGroups" href="#groups">${ico('back',16)} All groups</a>`
 
 function listGroups(){
@@ -50,7 +49,7 @@ function listGroups(){
  groupPage(`<div class="shelf">
  <h1>${header}</h1><p class="groupLead">${subtitle}</p>
  <div class="groupList">${choices.map(g=>{
-  const body=`${groupAvatar(g.avatar)}<span><b>${esc(g.name)}</b><small>${times(g.members,'member')} · ${times(g.played,'game')}${g.plan==='complimentary'?' · Complimentary':''}</small></span>${ico('next')}`
+  const body=`${groupAvatar(g.avatar)}<span><b>${esc(g.name)}</b><small>${times(g.members,'member')} · ${times(g.played,'game')}</small></span>${ico('next')}`
   return saving?btn('saveGroup:'+g.id,body):`<a href="${friendLink(g.id)}">${body}</a>`
  }).join('')}</div>
  <form id="newFriends">
@@ -76,7 +75,7 @@ function showGroup(g){
   <div class="groupInfo">
    <h1>${esc(g.name)}</h1>
    <div class="groupMeta"><div class="groupMembers">${ico('users',17)}<span>${g.names.map(esc).join(', ')}</span></div>
-    <span class="groupPlan">${planLabel(g)}</span></div>
+    <span class="groupCount">${times(nights.length,'game')} played</span></div>
   </div>
   <div class="groupActions">
    ${g.owner?btn('friendInvite',ico('link')+' Invite friends','','light'):''}

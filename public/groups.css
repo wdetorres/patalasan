@@ -46,8 +46,8 @@
 .groupMeta{margin-top:10px;flex-wrap:wrap;gap:6px 20px;overflow:hidden}
 .groupMembers{font-size:16px;gap:7px;overflow-wrap:anywhere}
 .groupMembers svg{flex:none}
-.groupPlan{color:var(--muted);font-size:14px;font-weight:550}
-.groupPlan:before{content:'';display:inline-block;vertical-align:middle;margin-left:-12px;margin-right:8px;background:#c0c0cc;border-radius:50%;width:4px;height:4px}
+.groupCount{color:var(--muted);font-size:14px;font-weight:550}
+.groupCount:before{content:'';display:inline-block;vertical-align:middle;margin-left:-12px;margin-right:8px;background:#c0c0cc;border-radius:50%;width:4px;height:4px}
 .groupAvatar{display:grid;place-items:center;flex:none;border-radius:50%;aspect-ratio:1;background:#fff;overflow:hidden}
 .groupAvatar img,.groupAvatar .face{display:block;width:100%;height:100%;object-fit:cover}
 .groupAvatar .face{width:92%;height:92%}
@@ -100,7 +100,7 @@
  .groupActions{gap:8px;flex-wrap:wrap}
  .groupActions>*{flex:1;white-space:nowrap}
  .groupMembers,.groupLead,.firstNight p,.openNight{font-size:15px}
- .groupPlan{font-size:14px}
+ .groupCount{font-size:14px}
  .shelf{margin-top:40px}
  #newFriends>div{display:grid}
  .firstNight{gap:14px;padding:24px 0}
@@ -115,7 +115,7 @@
  .mast .myGroups,.mast .bigScreen{width:26px}
  .groupTitle .light,.groupHost{padding-inline:9px;gap:6px}
  .groupMeta{display:grid}
- .groupPlan:before{display:none}
+ .groupCount:before{display:none}
  .groupTitle h1{font-size:29px}
 }
 

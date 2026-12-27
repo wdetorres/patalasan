@@ -18,7 +18,7 @@ The group owner can choose **Edit cover** or tap the avatar to pick a mascot or 
 
 Any member can host from the group page. The original host can resume an open group game on another device by signing in. Saving the final scores adds the result to **Past games**. Player and lineup statistics still use the nicknames people play under. Keep those consistent. A room code does not grant access to earlier group results.
 
-After hosting a one-off, choose **Save to a group** to add just that result. The first three distinct finished games count toward each group's trial. Drafts and repeated saves do not count. All groups have unlimited games and history during beta. There is no billing.
+After hosting a one-off, choose **Save to a group** to add just that result. All groups have free access to hosting, history and customization. There is no billing or game limit in the app. The server still counts the first three distinct finished games for each group. Drafts and repeated saves do not count. This counter and the complimentary flag are internal and have no effect on access.
 
 ### Configure Google sign-in
 
