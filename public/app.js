@@ -8,7 +8,11 @@ const homeLogo=()=>`<a class="brand" href="/">${boardMark}<strong>patalasan</str
 function modal(html){
  $('#pop').innerHTML=html
  $('#dialogError').textContent=''
- if(!$('dialog').open)$('dialog').showModal()
+ const dialog=$('dialog')
+ const heading=$('#pop h2')
+ if(heading)dialog.setAttribute('aria-label',heading.textContent)
+ else dialog.removeAttribute('aria-label')
+ if(!dialog.open)dialog.showModal()
 }
 function closeModal(){
  $('dialog').close()
@@ -252,6 +256,7 @@ async function action(button){
    historyTab=v
    if(!room&&friendGroup){$('.groupRecords').innerHTML=records();return}
    return render()
+  case 'groupMembers':return showMembers()
   case 'groupArt':return editGroupArt(v)
   case 'logout':case 'acceptFriends':case 'saveGroup':case 'friendInvite':case 'replaceInvite':case 'resumeGroup':
    return groupAction(a,v)
@@ -278,7 +283,7 @@ async function action(button){
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-go]')
  if(!button||button.disabled)return
- const waitForHost=button.closest('.groupsPage, .roomDialog')||room?.role==='host'&&/^(step|award|saveNight|timer|resetTimer|launch|draw|revealTeams|pauseDraw|adjust|plus|minus)(:|$)/.test(button.dataset.go)
+ const waitForHost=(!button.hasAttribute('aria-haspopup')&&button.closest('.groupsPage, .roomDialog'))||room?.role==='host'&&/^(step|award|saveNight|timer|resetTimer|launch|draw|revealTeams|pauseDraw|adjust|plus|minus)(:|$)/.test(button.dataset.go)
  if(waitForHost)button.disabled=true
  action(button).catch(report).finally(()=>{
   if(waitForHost&&button.isConnected)button.disabled=false

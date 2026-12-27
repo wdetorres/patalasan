@@ -7,7 +7,7 @@ const day=86400
 const trialSize=3
 const loginRequired='Sign in to continue.'
 const denied='Ask a member for an invitation to this group.'
-const credentials=new Set(['account','beginLogin','googleLogin','signOut','newGroup','myGroup','acceptInvite','resetInvite','saveResult','resumeHost','setGroupArt'])
+const credentials=new Set(['account','beginLogin','googleLogin','signOut','newGroup','myGroup','groupMembers','acceptInvite','resetInvite','saveResult','resumeHost','setGroupArt'])
 
 function groupArt(slot,value){
  check(slot==='avatar'||slot==='cover','Choose a group picture.')
@@ -164,6 +164,10 @@ export function accounts(store,readRoom,{
    const raw=cookieValue(req,'session')
    if(raw&&token.test(raw))await store.remove(sessionKey(raw))
    return {body:{signedOut:true},cookie:cookie('session','',0)}
+  }
+  if(m.op==='groupMembers'){
+   const {user,group}=await membership(req,m.id)
+   return {body:{members:group.members.map(({id,name})=>({name,owner:id===group.owner,you:id===user}))}}
   }
   const id=await current(req,m.op==='account')
   if(!id)return {body:{available:!!clientId,account:null}}

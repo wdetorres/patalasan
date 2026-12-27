@@ -94,9 +94,9 @@ function accountFixture(){
   return {payload,cookie:next?.split(';')[0]}
  }
  const guest=async(op,data)=>(await req(op,data)).payload
- async function login(sub){
+ async function login(sub,given_name=sub){
   const init=await req('beginLogin')
-  const claims={sub,nonce:init.payload.nonce,email_verified:true,aud:'test',given_name:sub,email:sub+'@example.com'}
+  const claims={sub,nonce:init.payload.nonce,email_verified:true,aud:'test',given_name,email:sub+'@example.com'}
   const sign=values=>req('googleLogin',{credential:JSON.stringify({...claims,...values})},init.cookie)
   await assert.rejects(sign({email_verified:false}))
   await assert.rejects(sign({aud:'other'}))
@@ -107,6 +107,24 @@ function accountFixture(){
  }
  return {guest,login}
 }
+
+test('the private roster distinguishes same-name members without exposing account details',async()=>{
+ const {guest,login}=accountFixture()
+ const owner=await login('owner','Ari'),friend=await login('friend','Ari'),other=await login('other')
+ const {id}=await owner('newGroup',{name:'Friday'})
+ for(const call of [guest,friend,other])await assert.rejects(call('groupMembers',{id}))
+ const {invite}=await owner('myGroup',{id})
+ await friend('acceptInvite',{invite})
+ await friend('acceptInvite',{invite})
+ assert.deepEqual(await owner('groupMembers',{id}),{members:[
+  {name:'Ari',owner:true,you:true},{name:'Ari',owner:false,you:false}
+ ]})
+ assert.deepEqual(await friend('groupMembers',{id}),{members:[
+  {name:'Ari',owner:true,you:false},{name:'Ari',owner:false,you:true}
+ ]})
+ await friend('signOut')
+ await assert.rejects(friend('groupMembers',{id}))
+})
 
 test('only the owner sets group pictures and only members receive them',async()=>{
  const {guest,login}=accountFixture()

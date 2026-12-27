@@ -59,6 +59,39 @@ function listGroups(){
  ${saving?`<a class="backGroups" href="#host/${param}">${ico('back')} Back to scores</a>`:''}
  </div>`)
 }
+function memberInitial(name,index){
+ const letter=Array.from(name)[0]?.toUpperCase()||'?'
+ return `<span aria-hidden="true" class="memberInitial" style="background:${puckColors[index%puckColors.length]}">${esc(letter)}</span>`
+}
+function memberSummary(names){
+ return `<span class="memberStack">${names.slice(0,3).map(memberInitial).join('')}</span>${times(names.length,'member')} ${ico('next',14)}`
+}
+async function showMembers(){
+ const group=friendGroup
+ modal(`<div class="roomDialog membersDialog">
+  <h2>Members</h2>
+  <div class="memberContent" aria-live="polite"><p>Loading members…</p></div>
+ </div>`)
+ const content=$('.memberContent')
+ // Refresh when opened so a newly accepted invitation appears without reloading the cover or history.
+ try{
+  const {members}=await api('groupMembers',{id:group.id})
+  if(!content.isConnected||!$('dialog').open)return
+  group.names=members.map(m=>m.name)
+  group.members=members.length
+  $('.groupMembers').innerHTML=memberSummary(group.names)
+  content.innerHTML=`<p>${esc(group.name)} · ${times(members.length,'member')}</p>
+   <ul class="memberList">${members.map((m,i)=>`<li>
+    ${memberInitial(m.name,i)}<strong>${esc(m.name)}${m.you?' <span>(you)</span>':''}</strong>
+    ${m.owner?'<b>Owner</b>':''}
+   </li>`).join('')}</ul>
+   ${group.owner?btn('friendInvite',ico('link')+' Invite friends','','primary'):''}`
+ }catch(error){
+  if(!content.isConnected||!$('dialog').open)return
+  content.innerHTML=btn('groupMembers','Try again','','light')
+  report(error)
+ }
+}
 function showGroup(g){
  friendGroup=g
  people=g.people
@@ -74,7 +107,7 @@ function showGroup(g){
   ${g.owner?btn('groupArt:avatar',avatar+'<span>'+ico('camera',17)+'</span>','Edit group avatar','editGroupAvatar'):avatar}
   <div class="groupInfo">
    <h1>${esc(g.name)}</h1>
-   <div class="groupMeta"><div class="groupMembers">${ico('users',17)}<span>${g.names.map(esc).join(', ')}</span></div>
+   <div class="groupMeta">${btn('groupMembers',memberSummary(g.names),'','groupMembers','aria-haspopup="dialog"')}
     <span class="groupCount">${times(nights.length,'game')} played</span></div>
   </div>
   <div class="groupActions">
