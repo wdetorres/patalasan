@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {hostedApp} from '../hosted.mjs'
+import {blobDocuments} from '../account-store.mjs'
 
 // Two independent workers share only the object store.
 function storage(){
@@ -105,8 +107,35 @@ function accountFixture(){
   await assert.rejects(sign())
   return async(op,data={})=>(await req(op,data,session.cookie)).payload
  }
- return {guest,login}
+ return {guest,login,docs:blobDocuments(store,'live')}
 }
+
+test('short invitations coexist with older links until the owner replaces them',async()=>{
+ const {login,docs}=accountFixture()
+ const owner=await login('owner'),friend=await login('friend'),other=await login('other')
+ const {id}=await owner('newGroup',{name:'Friday'})
+ // Simulate a group created before short links were introduced.
+ const legacy=id+'a'.repeat(48)
+ await docs.update('groups/'+id,g=>({...g,invite:legacy.slice(48)}))
+ const [first,second]=await Promise.all([owner('myGroup',{id}),owner('myGroup',{id})])
+ assert.match(first.invite,/^[A-Za-z0-9_-]{22}$/)
+ assert.equal(second.invite,first.invite)
+ assert.equal((await owner('myGroup',{id})).invite,first.invite)
+ assert.equal((await friend('acceptInvite',{invite:legacy})).id,id)
+ assert.equal((await friend('acceptInvite',{invite:first.invite})).members,2)
+ assert.equal((await friend('myGroup',{id})).invite,undefined)
+ const renewed=await owner('resetInvite',{id})
+ assert.notEqual(renewed.invite,first.invite)
+ const index='invites/'+createHash('sha256').update(first.invite).digest('hex')
+ assert.equal(await docs.get(index),null)
+ // Even if the retired index persists, it cannot authorize a join.
+ await docs.update(index,()=>({id}))
+ for(const invite of [legacy,first.invite,'x'.repeat(22)]){
+  await assert.rejects(other('acceptInvite',{invite}),/expired/)
+ }
+ await assert.rejects(other('myGroup',{id}))
+ assert.equal((await other('acceptInvite',{invite:renewed.invite})).members,3)
+})
 
 test('the private roster distinguishes same-name members without exposing account details',async()=>{
  const {guest,login}=accountFixture()

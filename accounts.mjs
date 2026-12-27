@@ -1,8 +1,11 @@
-import {createHash} from 'node:crypto'
+import {createHash,randomBytes} from 'node:crypto'
 import {check,GameError,secret,who} from './game.mjs'
 
 const token=/^[a-f0-9]{48}$/
 const fingerprint=value=>createHash('sha256').update(value).digest('hex')
+const invitePattern=/^[A-Za-z0-9_-]{22}$/
+const inviteKey=code=>'invites/'+fingerprint(code)
+const expiredInvite='This invitation has expired. Ask for a new link.'
 const day=86400
 const trialSize=3
 const loginRequired='Sign in to continue.'
@@ -116,6 +119,32 @@ export function accounts(store,readRoom,{
   check(group?.members.some(member=>member.id===user),denied)
   return {user,group}
  }
+ // The index only locates a group. The group document decides which links
+ // are valid, including during concurrent joins and link replacements.
+ async function issueInvite(group,replace=false){
+  const code=randomBytes(16).toString('base64url')
+  await store.update(inviteKey(code),old=>{
+   check(!old,'Couldn’t create a link. Please try again.')
+   return {id:group.id}
+  })
+  let retired
+  const updated=await store.update(groupKey(group.id),g=>{
+   // Use the winning revision, even if two tabs request a link together.
+   if(!replace&&g.shortInvite){
+    retired=code
+    return g
+   }
+   retired=g.shortInvite
+   if(replace)delete g.invite
+   return {...g,shortInvite:code}
+  })
+  // Revocation is already committed. A stale index cannot grant access.
+  if(retired){
+   try{await store.remove(inviteKey(retired))}
+   catch{console.warn('Could not remove a retired invite index.')}
+  }
+  return updated
+ }
  async function record(room){
   if(!room.friendGroup||room.status!=='finished')return
   return store.update(groupKey(room.friendGroup),group=>{
@@ -185,7 +214,7 @@ export function accounts(store,readRoom,{
     return u
    })
    const group=await store.update(groupKey(key),()=>({
-    id:key,name,owner:id,members:[{id,name:owner.name}],invite:secret(),
+    id:key,name,owner:id,members:[{id,name:owner.name}],
     plan:owner.eligible&&owner.firstGroup===key?'complimentary':'trial',
     people:[],avatars:{},nights:[],saved:[],pending:[],shows:[],lastShow:0
    }))
@@ -193,10 +222,13 @@ export function accounts(store,readRoom,{
    return {body:summary(group)}
   }
   if(m.op==='acceptInvite'){
-   check(typeof m.invite==='string'&&/^[a-f0-9]{96}$/.test(m.invite),'Invalid group invitation.')
-   const key=m.invite.slice(0,48)
+   const code=m.invite
+   check(typeof code==='string'&&(invitePattern.test(code)||/^[a-f0-9]{96}$/.test(code)),'Invalid group invitation.')
+   const legacy=code.length===96
+   const key=legacy?code.slice(0,48):(await store.get(inviteKey(code)))?.id
+   check(key,expiredInvite)
    const group=await store.update(groupKey(key),g=>{
-    check(g&&g.invite===m.invite.slice(48),'This invitation has expired. Ask for a new link.')
+    check(g&&(legacy?g.invite===code.slice(48):g.shortInvite===code),expiredInvite)
     if(!g.members.some(x=>x.id===id))g.members.push({id,name:person.name})
     return g
    })
@@ -222,7 +254,7 @@ export function accounts(store,readRoom,{
   }
   if(m.op==='resetInvite'){
    check(group.owner===id,'Only the group owner can replace this link.')
-   group=await store.update(groupKey(m.id),g=>({...g,invite:secret()}))
+   group=await issueInvite(group,true)
   }
   if(m.op==='saveResult'){
    check(typeof m.code==='string'&&/^\d{6}$/.test(m.code))
@@ -233,7 +265,8 @@ export function accounts(store,readRoom,{
   const cover=m.op==='myGroup'?await store.get('covers/'+group.id):null
   group=await sync(group)
   const owner=group.owner===id
-  return {body:{...summary(group),owner,cover:cover?.image??null,invite:owner?group.id+group.invite:undefined,
+  if(owner&&!group.shortInvite)group=await issueInvite(group)
+  return {body:{...summary(group),owner,cover:cover?.image??null,invite:owner?group.shortInvite:undefined,
    names:group.members.map(member=>member.name),people:group.people,avatars:group.avatars,nights:group.nights,
    pending:group.pending.map(({code,title,host})=>({code,title,mine:host===id}))}}
  }

@@ -9,7 +9,7 @@ import {networkInterfaces} from 'node:os'
 import {resolve} from 'node:path'
 import {newRoom,join,act,who,project,secret,clubFrom,GameError,check} from './game.mjs'
 
-const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',woff2:'font/woff2',svg:'image/svg+xml'}
+const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',woff2:'font/woff2',svg:'image/svg+xml',png:'image/png'}
 const folder=new URL('./public/',import.meta.url)
 export function createApp(file=':memory:',options={}){
  const db=new DatabaseSync(file)
@@ -158,8 +158,8 @@ export function createApp(file=':memory:',options={}){
      const row=db.prepare('SELECT bytes FROM media WHERE id=?').get(path.slice(7))
      if(row){res.setHeader('Content-Type','image/jpeg');return res.end(row.bytes)}
     }
-    const name=path==='/'?'index.html':path.slice(1)
-    if(/^(?:fonts\/)?[\w-]+\.(js|css|woff2|html|svg)$/.test(name)){
+    const name=path==='/'?'index.html':path==='/i'?'invite.html':path.slice(1)
+    if(/^(?:fonts\/)?[\w-]+\.(js|css|woff2|html|svg|png)$/.test(name)){
      const body=readFileSync(new URL(name,folder))
      res.setHeader('Content-Type',types[name.split('.').pop()])
      return res.end(body)

@@ -12,9 +12,11 @@ Room changes use conditional writes and retry on conflicts. Open screens stream 
 
 ## Friend groups
 
-Choose **My groups** and sign in with Google. Create a group, then use **Invite friends** to share a private membership link. The owner can replace this link. Existing members keep their access. Use the six-digit room code for guests who only need to play.
+Choose **My groups** and sign in with Google. Create a group, then use **Invite friends** to share a private membership link. The owner can replace this link. Replacing it retires both short links and older long links. Existing members keep their access. Use the six-digit room code for guests who only need to play.
 
 Tap the member count below the group name to see who joined, who owns the group and which account is yours. The list refreshes when you open it. Joining a game with a room code does not add someone to the group.
+
+New invites use a 22-character code after the #. Link previews show the same patalasan artwork for every group. The public page contains no member names, group pictures or invite codes. To rebuild the artwork with Playwright, run `node design/share-card.cjs`.
 
 The group owner can choose **Edit cover** or tap the avatar to pick a mascot or a photo. Drag to position a photo, adjust the zoom and save. Only the cropped image is uploaded. Group pictures are shared with signed-in members and stay separate from game photos. Choose **Use original cover** or a mascot and save to replace an uploaded picture.
 

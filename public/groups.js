@@ -143,7 +143,7 @@ async function chooseGroup(id){
 }
 function friendInvite(){
  share('Invite friends','Anyone with this link can sign in, see the group’s history, and host a game. Share it only with friends.',
-  url('invite/'+friendGroup.invite),btn('replaceInvite','Replace link','','light'))
+  location.origin+'/i#'+friendGroup.invite,btn('replaceInvite','Replace link','','light'))
 }
 async function groupAction(a,v){
  switch(a){
