@@ -11,6 +11,9 @@
   <ellipse cx="50" cy="49" rx="2" ry="3" fill="#191920"/>
   <rect x="27" y="77" width="47" height="13" rx="4" fill="#505aff"/>
   <path d="M43 83h15" stroke="white"/>
-  <path d="m83 19 8-2-6 10 8-2m3-20 13-2-10 16 14-3" stroke="#3149f5"/>
+  <g fill="#dfd9ff" stroke="#3149f5" stroke-width="2">
+   <circle cx="87" cy="21" r="3"/>
+   <circle cx="99" cy="11" r="6"/>
+  </g>
  </g>
 </svg>
