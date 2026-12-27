@@ -1,15 +1,15 @@
-.myGroups,.useGroup,.groupHost,.groupMembers,.backGroups,.groupTitle,.groupsPage header,.accountName,.groupTitle>div,.groupList>a,.groupList>button,.firstNight,.openNight,#newFriends>div{display:flex;align-items:center;gap:10px}
+.myGroups,.useGroup,.groupHost,.groupMembers,.backGroups,.groupLinks,.groupMeta,.groupsPage header,.accountName,.groupActions,.groupList>a,.groupList>button,.firstNight,.openNight,#newFriends>div{display:flex;align-items:center;gap:10px}
 .myGroups{font-weight:670;font-size:16px;white-space:nowrap;min-height:42px;gap:7px}
 .myGroups:hover,.useGroup,.backGroups:hover{color:var(--accent)}
 .useGroup,.backGroups{min-height:36px;font-weight:650;gap:6px;width:fit-content}
 .groupsPage{margin:auto;width:min(90%,1160px);letter-spacing:-.02em}
-.groupsPage header,.groupTitle,.openNight{justify-content:space-between}
+.groupsPage header,.groupLinks,.openNight{justify-content:space-between}
 .groupsPage header{padding:28px 0;border-bottom:1px solid var(--line)}
 .groupsPage .brand{font-size:25px}
 .accountName{gap:20px;min-width:0}
 .accountName b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .accountName button{flex:none}
-.groupContent{max-width:900px;margin:clamp(28px,6vh,78px) auto 60px}
+.groupContent{max-width:900px;margin:clamp(16px,3vh,34px) auto 60px}
 .groupsPage h1{font-size:clamp(36px,4.6vw,60px);line-height:1.06;letter-spacing:-.05em;overflow-wrap:anywhere}
 .groupContent #formError{text-align:center}
 .groupLead,.firstNight p,.accountIntro p{font-size:17px;line-height:1.5;color:#555563;margin-top:12px}
@@ -26,7 +26,7 @@
 .gather svg:last-child{rotate:14deg}
 .groupList{margin-block:32px}
 .groupList>a,.groupList>button{width:100%;font-size:20px;text-align:left;border-block-end:1px solid var(--line);min-height:88px;gap:14px;padding:12px 0}
-.groupList span,.openNight span{flex:1;overflow-wrap:anywhere}
+.groupList :is(a,button)>span:not(.groupAvatar),.openNight span{flex:1;overflow-wrap:anywhere}
 .groupList small,.openNight small{display:block;color:var(--muted);font-size:15px;font-weight:500;margin-top:5px}
 .groupList :is(a,button):hover b{color:var(--accent)}
 #newFriends label{font-size:17px;font-weight:680}
@@ -36,22 +36,42 @@
 #newFriends button:hover,.groupHost:hover{background:#233adc}
 #newFriends button:active{transform:scale(.98)}
 #newFriends+.backGroups{margin-top:24px}
-.groupTitle{margin-top:22px;gap:24px}
-.groupTitle>div{flex:none}
+.editCover{font-weight:630;min-height:42px;gap:7px}
+.editCover:hover{color:var(--accent)}
+.groupCover{display:block;width:100%;border-radius:22px;object-fit:cover;aspect-ratio:4/1;background:#757bfa;margin-top:10px}
+.groupCover.customCover{aspect-ratio:3.2/1;background:var(--line)}
+.groupTitle{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin:18px 0 0 22px}
+.groupTitle h1{font-size:clamp(36px,4vw,50px);letter-spacing:-.04em}
 .groupTitle .light,.openNight .light{border-radius:28px;height:48px}
-.groupMembers{margin-top:16px;font-size:16px;overflow-wrap:anywhere}
+.groupMeta{margin-top:10px;flex-wrap:wrap;gap:6px 20px;overflow:hidden}
+.groupMembers{font-size:16px;gap:7px;overflow-wrap:anywhere}
 .groupMembers svg{flex:none}
-.groupPlan{margin-top:9px;font-weight:550;color:var(--muted)}
-.openNights,.groupRecords{margin-top:38px}
+.groupPlan{color:var(--muted);font-size:14px;font-weight:550}
+.groupPlan:before{content:'';display:inline-block;vertical-align:middle;margin-left:-12px;margin-right:8px;background:#c0c0cc;border-radius:50%;width:4px;height:4px}
+.groupAvatar{display:grid;place-items:center;flex:none;border-radius:50%;aspect-ratio:1;background:#fff;overflow:hidden}
+.groupAvatar img,.groupAvatar .face{display:block;width:100%;height:100%;object-fit:cover}
+.groupAvatar .face{width:92%;height:92%}
+.groupList .groupAvatar{width:54px}
+.groupTitle>.groupAvatar,.editGroupAvatar{margin-top:-56px;align-self:start;width:122px;border-radius:50%}
+.groupTitle .groupAvatar{border:5px solid white}
+.editGroupAvatar .groupAvatar{width:100%}
+.editGroupAvatar{position:relative}
+.editGroupAvatar>span:last-child{position:absolute;bottom:1px;right:2px;display:grid;place-items:center;width:36px;height:36px;background:white;border:1px solid #dddde6;border-radius:50%}
+.editGroupAvatar:hover>span:last-child{color:var(--accent);border-color:currentColor}
+.openNights,.groupRecords{margin-top:34px}
+.openNights+.groupRecords .firstNight{border:0;padding-top:0}
 .openNight{font-size:17px;border-bottom:1px solid var(--line);padding:16px 0}
 .openNight button{flex:none;font-size:14px}
-.firstNight{border-top:1px solid var(--line);padding:34px 0;gap:18px}
+.firstNight{border-top:1px solid var(--line);padding:32px 0;gap:22px}
 .firstNight p{margin-top:6px}
-.firstNight svg{width:64px;height:auto}
+.firstNight img{width:92px;height:auto;flex:none}
 .firstNight h2,.openNights h2{font:650 28px/1.15 var(--title);letter-spacing:-.04em}
 .groupRecords .nightRow span,.groupRecords .statsRow span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:850px){
- .groupTitle{align-items:flex-start;flex-direction:column}
+ .groupTitle{grid-template-columns:auto minmax(0,1fr);margin-left:12px;gap:20px 12px}
+ .groupTitle>.groupAvatar,.editGroupAvatar{width:100px;margin-top:-46px}
+ .groupActions{grid-column:1/-1}
+ .groupCover:not(.customCover){aspect-ratio:3.3/1}
  .mast nav{gap:16px}
  .myGroups span{display:none}
  .myGroups{width:32px;justify-content:center}
@@ -65,15 +85,26 @@
  .groupsPage .brand{font-size:19px;gap:5px}
  .groupsPage .brand svg{width:26px}
  .accountName{gap:10px}
- .groupTitle{gap:18px;margin-top:14px}
+ .groupCover:not(.customCover){aspect-ratio:2.3/1}
+ .groupCover{margin-top:5px;border-radius:16px}
+ .groupContent{margin-top:12px}
+ .groupLinks{font-size:14px}
+ .groupTitle{gap:20px 8px;margin:14px 0 0}
+ .groupTitle>.groupAvatar,.editGroupAvatar{width:86px;margin-top:-37px}
+ .editGroupAvatar>span:last-child{width:30px;height:30px;right:0;bottom:-2px}
+ .groupTitle .groupAvatar{border-width:4px}
+ .groupTitle h1{font-size:32px}
+ .groupMeta{margin-top:6px;row-gap:5px}
+ .groupRecords,.openNights{margin-top:26px}
  .groupTitle .light,.groupHost{font-size:14px;min-height:44px;height:auto;padding-inline:14px}
- .groupTitle>div{gap:8px;flex-wrap:wrap}
+ .groupActions{gap:8px;flex-wrap:wrap}
+ .groupActions>*{flex:1;white-space:nowrap}
  .groupMembers,.groupLead,.firstNight p,.openNight{font-size:15px}
  .groupPlan{font-size:14px}
  .shelf{margin-top:40px}
  #newFriends>div{display:grid}
- .firstNight{align-items:flex-start;gap:12px}
- .firstNight svg{width:46px}
+ .firstNight{gap:14px;padding:24px 0}
+ .firstNight img{width:66px}
  .firstNight h2{font-size:24px}
  .groupList>a,.groupList>button{font-size:18px}
  .groupList small{font-size:14px}
@@ -82,5 +113,33 @@
  .mast nav{gap:5px}
  .mast .hostButton{font-size:13px;padding-inline:9px}
  .mast .myGroups,.mast .bigScreen{width:26px}
- .groupTitle .light,.groupHost{padding-inline:11px}
+ .groupTitle .light,.groupHost{padding-inline:9px;gap:6px}
+ .groupMeta{display:grid}
+ .groupPlan:before{display:none}
+ .groupTitle h1{font-size:29px}
+}
+
+.artEditor{width:min(520px,91vw);text-align:center}
+.artEditor h2{padding:0 32px;font-size:26px}
+.artEditor p{overflow-wrap:anywhere;margin-inline:auto;text-wrap:balance}
+.artPreview>.groupAvatar{width:116px;margin:auto}
+.artPreview .groupCover{border-radius:12px}
+.artCrop canvas{display:block;width:100%;height:auto;cursor:grab;touch-action:none;border-radius:12px}
+.artCrop canvas:active{cursor:grabbing}
+.artCrop canvas:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.artCrop canvas[width="240"]{width:min(56%,210px);margin:auto;border-radius:50%}
+.artCrop label{display:flex;align-items:center;gap:14px;font-weight:620}
+.artCrop input{accent-color:var(--accent);height:36px;cursor:pointer;margin:0;padding:0}
+.groupFaces{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:16px}
+.groupFaces button{min-width:0;min-height:44px;padding:2px;border:2px solid transparent;border-radius:14px}
+.groupFaces .groupAvatar{width:100%}
+.groupFaces button:hover{border-color:var(--line)}
+.groupFaces button[aria-pressed=true]{border-color:var(--accent)}
+.pickPhoto{width:100%;margin-top:18px}
+.useScene{margin-top:6px;min-height:38px}
+.artEditor .dialogActions{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.artEditor .primary{background:var(--accent);min-width:100px}
+.artEditor .primary:hover:not(:disabled){background:#233adc}
+@media(max-width:370px){
+ .groupFaces{grid-template-columns:repeat(3,1fr);max-width:188px;margin-inline:auto}
 }

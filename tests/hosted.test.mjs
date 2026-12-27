@@ -80,7 +80,7 @@ test('hosted rooms handle competing writes, live streams, photos and single-use 
  await assert.rejects(call(a,'club',next))
 })
 
-test('verified sign-ins, membership, rotating hosts, four games and complimentary access',async()=>{
+function accountFixture(){
  const store=storage()
  const options={clientId:'test',ownerEmail:'owner@example.com',verify:async credential=>JSON.parse(credential)}
  const app=hostedApp(store,'live',options)
@@ -105,6 +105,53 @@ test('verified sign-ins, membership, rotating hosts, four games and complimentar
   await assert.rejects(sign())
   return async(op,data={})=>(await req(op,data,session.cookie)).payload
  }
+ return {guest,login}
+}
+
+test('only the owner sets group pictures and only members receive them',async()=>{
+ const {guest,login}=accountFixture()
+ const owner=await login('owner'),member=await login('member'),outsider=await login('other')
+ const {id}=await owner('newGroup',{name:'Friends'})
+ const initial=await owner('myGroup',{id})
+ assert.equal(initial.cover,null)
+ assert.equal(initial.avatar,4)
+ await member('acceptInvite',{invite:initial.invite})
+ const avatar={id,slot:'avatar',value:1}
+ for(const call of [guest,outsider,member])await assert.rejects(call('setGroupArt',avatar))
+ for(const value of [-1,6,'data:image/svg+xml,<svg/>','data:image/jpeg;base64,abcd','a'.repeat(45001)]){
+  await assert.rejects(owner('setGroupArt',{...avatar,value}))
+ }
+ await assert.rejects(owner('setGroupArt',{...avatar,slot:'plan'}))
+ // Marker fixture for storage tests. The UI suite uploads real canvas JPEGs.
+ const picture='data:image/jpeg;base64,'+Buffer.from('ffd8ff'+'00'.repeat(32)+'ffd9','hex').toString('base64')
+ const cover={id,slot:'cover',value:picture}
+ await owner('setGroupArt',cover)
+ await owner('setGroupArt',avatar)
+ await assert.rejects(outsider('myGroup',{id}))
+ await assert.rejects(member('setGroupArt',{...cover,value:null}))
+ const group=await member('myGroup',{id})
+ assert.equal(group.cover,picture)
+ assert.equal(group.avatar,1)
+ assert.equal(group.trial.used,0)
+ const [summary]=(await member('account')).groups
+ assert.equal(summary.avatar,1)
+ assert.equal(summary.cover,undefined)
+ await owner('setGroupArt',{...avatar,value:picture})
+ const {code}=await member('create',{friendGroup:id,name:'Alex',title:'Game'})
+ const player=await guest('join',{code,name:'Jay'})
+ for(const token of [player.token,'tv']){
+  const visible=await guest('get',{code,token})
+  assert(!JSON.stringify(visible).includes(picture))
+ }
+ await owner('setGroupArt',{...cover,value:null})
+ const updated=await member('myGroup',{id})
+ assert.equal(updated.cover,null)
+ assert.equal(updated.avatar,picture)
+ assert.equal(updated.pending.length,1)
+})
+
+test('verified sign-ins, membership, rotating hosts, four games and complimentary access',async()=>{
+ const {guest,login}=accountFixture()
  const owner=await login('owner')
  const friend=await login('friend')
  const other=await login('other')

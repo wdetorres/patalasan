@@ -49,8 +49,8 @@ function listGroups(){
  const subtitle=saving?'This adds the final scores and teams to the group’s history.':'Everyone in a group can host. Guests can still join using a room code.'
  groupPage(`<div class="shelf">
  <h1>${header}</h1><p class="groupLead">${subtitle}</p>
- <div class="groupList">${choices.map((g,i)=>{
-  const body=`${face(i%4)}<span><b>${esc(g.name)}</b><small>${times(g.members,'member')} · ${times(g.played,'game')}${g.plan==='complimentary'?' · Complimentary':''}</small></span>${ico('next')}`
+ <div class="groupList">${choices.map(g=>{
+  const body=`${groupAvatar(g.avatar)}<span><b>${esc(g.name)}</b><small>${times(g.members,'member')} · ${times(g.played,'game')}${g.plan==='complimentary'?' · Complimentary':''}</small></span>${ico('next')}`
   return saving?btn('saveGroup:'+g.id,body):`<a href="${friendLink(g.id)}">${body}</a>`
  }).join('')}</div>
  <form id="newFriends">
@@ -67,14 +67,24 @@ function showGroup(g){
  const current=g.pending.map(a=>`<div class="openNight">
  <span><b>${esc(a.title)}</b><small>Room ${a.code}</small></span>
  ${a.mine?btn('resumeGroup:'+a.code,'Resume hosting '+ico('right',16),'','light'):`<a class="light" href="#join/${a.code}">Join game</a>`}</div>`).join('')
- groupPage(`${groupBack()}
- <div class="groupTitle"><h1>${esc(g.name)}</h1><div>
- ${g.owner?btn('friendInvite',ico('link')+' Invite friends','','light'):''}
- <a class="groupHost" href="#start/${g.id}">Host a game ${ico('right')}</a></div></div>
- <div class="groupMembers">${ico('users')}<span>${g.names.map(esc).join(', ')}</span></div>
- <div class="groupPlan">${planLabel(g)}</div>
+ const avatar=groupAvatar(g.avatar)
+ groupPage(`<div class="groupLinks">${groupBack()}
+ ${g.owner?btn('groupArt:cover',ico('camera',17)+' Edit cover','','editCover'):''}</div>
+ ${groupCover(g.cover)}
+ <div class="groupTitle">
+  ${g.owner?btn('groupArt:avatar',avatar+'<span>'+ico('camera',17)+'</span>','Edit group avatar','editGroupAvatar'):avatar}
+  <div class="groupInfo">
+   <h1>${esc(g.name)}</h1>
+   <div class="groupMeta"><div class="groupMembers">${ico('users',17)}<span>${g.names.map(esc).join(', ')}</span></div>
+    <span class="groupPlan">${planLabel(g)}</span></div>
+  </div>
+  <div class="groupActions">
+   ${g.owner?btn('friendInvite',ico('link')+' Invite friends','','light'):''}
+   <a class="groupHost" href="#start/${g.id}">Host a game ${ico('right')}</a>
+  </div>
+ </div>
  ${current?`<section class="openNights"><h2>Open games</h2>${current}</section>`:''}
- <section class="groupRecords">${nights.length?records():`<div class="firstNight">${face(0)}<div><h2>Ready for game one?</h2><p>Your first result will appear here when the host saves the final scores.</p></div></div>`}</section>`)
+ <section class="groupRecords">${nights.length?records():`<div class="firstNight"><img src="/trophy.svg" alt="" width="104" height="90"><div><h2>Who wins first?</h2><p>Save the final scores to start your group’s history.</p></div></div>`}</section>`)
 }
 
 async function openGroups(){
@@ -115,7 +125,7 @@ async function groupAction(a,v){
   case 'saveGroup':return chooseGroup(v)
   case 'friendInvite':return friendInvite()
   case 'replaceInvite':{
-   friendGroup=await api('resetInvite',{id:friendGroup.id})
+   friendGroup.invite=(await api('resetInvite',{id:friendGroup.id})).invite
    friendInvite()
    return notice('Old invitation disabled.')
   }

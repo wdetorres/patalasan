@@ -252,6 +252,7 @@ async function action(button){
    historyTab=v
    if(!room&&friendGroup){$('.groupRecords').innerHTML=records();return}
    return render()
+  case 'groupArt':return editGroupArt(v)
   case 'logout':case 'acceptFriends':case 'saveGroup':case 'friendInvite':case 'replaceInvite':case 'resumeGroup':
    return groupAction(a,v)
   case 'zoom':return modal(`<img alt="Question photo" src="${$('img',button).getAttribute('src')}">`)

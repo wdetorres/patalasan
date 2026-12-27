@@ -7,7 +7,19 @@ const day=86400
 const trialSize=3
 const loginRequired='Sign in to continue.'
 const denied='Ask a member for an invitation to this group.'
-const credentials=new Set(['account','beginLogin','googleLogin','signOut','newGroup','myGroup','acceptInvite','resetInvite','saveResult','resumeHost'])
+const credentials=new Set(['account','beginLogin','googleLogin','signOut','newGroup','myGroup','acceptInvite','resetInvite','saveResult','resumeHost','setGroupArt'])
+
+function groupArt(slot,value){
+ check(slot==='avatar'||slot==='cover','Choose a group picture.')
+ if(slot==='avatar'&&Number.isInteger(value)&&value>=0&&value<6)return value
+ if(slot==='cover'&&value===null)return null
+ check(typeof value==='string'&&value.length<=(slot==='cover'?600000:45000),'Choose a smaller photo.')
+ const prefix='data:image/jpeg;base64,'
+ check(value.startsWith(prefix)&&/^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(prefix.length)),'Choose a JPEG photo.')
+ const bytes=Buffer.from(value.slice(prefix.length),'base64')
+ check(bytes.length>32&&bytes.readUIntBE(0,3)===0xffd8ff&&bytes.readUInt16BE(bytes.length-2)===0xffd9,'Choose a valid photo.')
+ return value
+}
 
 async function googleIdentity(credential,audience){
  const {OAuth2Client}=await import('google-auth-library')
@@ -23,7 +35,7 @@ function groupName(value){
 function summary(group){
  const played=group.nights.length
  const used=Math.min(played,trialSize)
- return {id:group.id,name:group.name,plan:group.plan,played,members:group.members.length,
+ return {id:group.id,name:group.name,avatar:group.avatar??4,plan:group.plan,played,members:group.members.length,
   trial:{total:trialSize,used,remaining:trialSize-used,complete:used===trialSize},unlocked:true}
 }
 
@@ -188,6 +200,15 @@ export function accounts(store,readRoom,{
    return {body:summary(group)}
   }
   let {group}=await membership(req,m.id)
+  if(m.op==='setGroupArt'){
+   check(group.owner===id,'Only the group owner can change these pictures.')
+   const value=groupArt(m.slot,m.value)
+   // Keep the larger cover out of game updates and the list of groups.
+   if(m.slot==='avatar')await store.update(groupKey(m.id),g=>({...g,avatar:value}))
+   else if(value===null)await store.remove('covers/'+group.id)
+   else await store.update('covers/'+group.id,()=>({image:value}))
+   return {body:{saved:true}}
+  }
   if(m.op==='resumeHost'){
    const game=group.pending.find(g=>g.code===m.code&&g.host===id)
    check(game,'Only the host can resume this game.')
@@ -205,9 +226,10 @@ export function accounts(store,readRoom,{
    check(room&&who(room,m.token).role==='host'&&room.status==='finished'&&!room.friendGroup,'Only the host can save a finished one-off game.')
    group=await store.update(groupKey(m.id),g=>{appendResult(g,room);return g})
   }
+  const cover=m.op==='myGroup'?await store.get('covers/'+group.id):null
   group=await sync(group)
   const owner=group.owner===id
-  return {body:{...summary(group),owner,invite:owner?group.id+group.invite:undefined,
+  return {body:{...summary(group),owner,cover:cover?.image??null,invite:owner?group.id+group.invite:undefined,
    names:group.members.map(member=>member.name),people:group.people,avatars:group.avatars,nights:group.nights,
    pending:group.pending.map(({code,title,host})=>({code,title,mine:host===id}))}}
  }

@@ -14,6 +14,8 @@ Room changes use conditional writes and retry on conflicts. Open screens stream 
 
 Choose **My groups** and sign in with Google. Create a group, then use **Invite friends** to share a private membership link. The owner can replace this link. Existing members keep their access. Use the six-digit room code for guests who only need to play.
 
+The group owner can choose **Edit cover** or tap the avatar to pick a mascot or a photo. Drag to position a photo, adjust the zoom and save. Only the cropped image is uploaded. Group pictures are shared with signed-in members and stay separate from game photos. Choose **Use original cover** or a mascot and save to replace an uploaded picture.
+
 Any member can host from the group page. The original host can resume an open group game on another device by signing in. Saving the final scores adds the result to **Past games**. Player and lineup statistics still use the nicknames people play under. Keep those consistent. A room code does not grant access to earlier group results.
 
 After hosting a one-off, choose **Save to a group** to add just that result. The first three distinct finished games count toward each group's trial. Drafts and repeated saves do not count. All groups have unlimited games and history during beta. There is no billing.
