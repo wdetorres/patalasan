@@ -32,10 +32,43 @@ function report(e){
 const remember=(key,value)=>localStorage.setItem('patalasan.'+key,value)
 const recall=key=>localStorage.getItem('patalasan.'+key)
 const url=path=>location.origin+'/#'+path
+function shareControls(href,action){
+ return `<input readonly id="share" aria-label="Link" value="${esc(href)}">
+ <div class="dialogActions">${action}${btn('copy',ico('copy')+' Copy link','','primary')}</div>`
+}
 function share(title,detail,href,action=''){
- modal(`<div class="roomDialog"><h2>${title}</h2><p>${detail}</p>
- <input readonly id="share" aria-label="Link" value="${esc(href)}">
- <div class="dialogActions">${action}${btn('copy',ico('copy')+' Copy link','','primary')}</div></div>`)
+ modal(`<div class="roomDialog"><h2>${title}</h2><p>${detail}</p>${shareControls(href,action)}</div>`)
+}
+const gameLink=()=>url('join/'+room.code)
+const localOnly=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+function roomQR(){
+ return `<div class="roomQR" role="img" aria-label="Scan to join room ${roomCode()}"></div>`
+}
+let qrCache
+async function mountRoomQR(target){
+ const href=gameLink()
+ try{
+  if(qrCache?.href!==href){
+   const {renderSVG}=await import('/uqr.js')
+   qrCache={href,svg:renderSVG(href,{border:4,ecc:'M',blackColor:'#101018'})}
+  }
+  if(target.isConnected)target.innerHTML=qrCache.svg
+ }catch{
+  // Leave the room code and link usable if the encoder couldn't load.
+  if(!target.isConnected)return
+  target.hidden=true
+  target.parentElement.querySelector('.scanLabel').textContent='Join with the room code'
+ }
+}
+function invitePlayers(){
+ const open=`<a class="light" target="_blank" rel="noopener" href="${gameLink()}">Open</a>`
+ modal(`<div class="roomDialog gameInvite">
+  <h2>Room ${roomCode()}</h2>
+  ${roomQR()}
+  <p class="scanLabel">${localOnly?'This address only works on this computer. For phones, run npm run lan and use the Wi-Fi address.':'Scan to join or share the link.'}</p>
+  ${shareControls(gameLink(),open)}
+ </div>`)
+ mountRoomQR($('.gameInvite .roomQR'))
 }
 async function copy(){
  const field=$('#share')
@@ -221,7 +254,7 @@ function hostView(){
  sections.push(['history','history','Past games'])
  const tools=`<div class="tools">
  ${view==='host'?btn('endGame','Finish game','','light'):''}
- ${!ended?btn('invite','Room <b>'+roomCode()+'</b>'+ico('link',16),'Invite players','room'):view==='history'?(room.friendGroup?`<a class="light" href="${friendLink(room.friendGroup)}">View group</a>`:btn('handoff','Next host','','light')):''}
+ ${!ended?btn('invite','Room <b>'+roomCode()+'</b>'+ico('qr',19),'Invite players','room'):view==='history'?(room.friendGroup?`<a class="light" href="${friendLink(room.friendGroup)}">View group</a>`:btn('handoff','Next host','','light')):''}
  ${!ended?`<a class="light tvLink" href="#tv/${room.code}" target="_blank" rel="noopener">${ico('tv')}TV view</a>`:''}
  </div>`
  const subtitle={lobby:'Lobby',edit:'Question editor',host:'Live game',history:'Past games',results:'Final scores'}[view]
@@ -244,6 +277,8 @@ function render(){
  root.dataset.question=room.index
  prepareDraw()
  root.innerHTML=room.role==='host'?hostView():room.role==='tv'?tv():participant()
+ const qr=$('.tvLobby .roomQR')
+ if(qr)mountRoomQR(qr)
  if($('#resultGroup'))groupResult($('#resultGroup'))
  if($('#suggest'))$('#suggest input').value=note
  mountDraw()
@@ -263,7 +298,7 @@ async function action(button){
   case 'joinMode':case 'tvMode':return landing(a==='tvMode'?'tv':'join',$('[name="code"]')?.value||'')
   case 'view':return navigate(v)
   case 'done':return closeModal()
-  case 'invite':return share('Room '+roomCode(),['localhost','127.0.0.1'].includes(location.hostname)?'This link works on this computer. For phones, run npm run lan and open the Wi-Fi address on every device.':'Send this link to players. They can also open '+esc(location.host)+' and enter the code.',url('join/'+room.code),`<a class="light" target="_blank" rel="noopener" href="#join/${room.code}">Open</a>`)
+  case 'invite':return invitePlayers()
   case 'handoff':return share('Next host','Give this private, one-use link to the next host. They’ll get the group history and a blank set of questions.',url('group/'+room.clubKey),`<a href="#group/${room.clubKey}" class="light">Host again</a>`)
   case 'copy':return copy()
   case 'night':return pastGame(i)

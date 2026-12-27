@@ -82,6 +82,7 @@ body[data-role=host] #pair{max-width:1440px}
 body[data-role=tv]{display:grid;min-height:100dvh;place-items:center;background:#111}
 body[data-role=tv]:has(.tvLobby){background:#fff}
 body[data-role=tv] #pair{max-width:none;width:100%}
+body[data-role=tv] #notice:empty{display:none}
 .tvLobby{width:min(94vw,116dvh);padding:20px 0;margin:auto}
 .tvLobby>h1{text-align:center;font-size:clamp(30px,4vw,57px)}
 .tvLobby>p{text-align:center;font-size:clamp(18px,2.5vw,42px);margin:10px 0 16px}
@@ -216,4 +217,62 @@ dialog{max-height:90dvh}
 @media(max-width:380px){
  .lobbyFoot .redraw{font-size:12px}
  .lobbyFoot{row-gap:12px}
+}
+
+/* Room invites. Keep the full white border around the code. */
+.roomQR{aspect-ratio:1;background:white}
+.roomQR svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.gameInvite h2{padding-right:32px}
+.gameInvite .roomQR{margin:10px auto 0;width:min(100%,38dvh,286px)}
+.gameInvite .scanLabel{text-align:center;margin:0 0 18px;font-size:15px}
+.gameInvite .dialogActions{margin-top:14px}
+.gameInvite .dialogActions>*{height:46px;border-radius:30px}
+.gameInvite .primary{flex:1;background:var(--accent)}
+
+/* The join panel stays put while names arrive beside it. */
+.tvLobby.tvWelcome{container-type:inline-size;width:min(92vw,165dvh);padding:0;display:grid;grid-template-columns:54% 41%;justify-content:space-between}
+.tvGuests{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:54cqw;padding-top:1cqw}
+.tvGuests .brand{font-size:2.2cqw;gap:.7cqw}
+.tvGuests .brand svg{width:3.6cqw;height:auto}
+.tvGuests h1{font-size:5cqw;line-height:1.03;letter-spacing:-.055em;margin:3cqw 0 2cqw;overflow-wrap:anywhere;text-wrap:balance}
+.tvGuests .longTitle{font-size:3.65cqw}
+.tvCount{display:flex;align-items:center;gap:1cqw;border-top:1px solid var(--line);padding:1.7cqw 0;font-size:2cqw;font-weight:630;letter-spacing:-.02em}
+.tvCount:before{content:'';background:#28b47a;width:.95cqw;height:.95cqw;border-radius:50%}
+.tvFriends{align-self:end;position:relative;height:100%;overflow:hidden}
+.tvFriends .face{width:31%;height:auto;position:absolute}
+.tvFriends .face:nth-child(1){bottom:2%;left:1%;rotate:-6deg}
+.tvFriends .face:nth-child(2){bottom:23%;left:21%;rotate:6deg}
+.tvFriends .face:nth-child(3){bottom:0;left:42%;rotate:6deg}
+.tvFriends .face:nth-child(4){bottom:18%;right:1%;rotate:-9deg}
+.tvPeople{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,5.9cqw);gap:.6cqw 2cqw;align-content:start}
+.tvPeople li{display:flex;align-items:center;gap:1cqw;min-height:0}
+.tvPeople .puck{max-height:98%;width:5.3cqw;height:auto}
+.tvPeople b{font-size:2.1cqw;font-weight:670;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-aspect-ratio:1/1){
+ .tvPeople:not(:has(li:nth-child(7))){grid-auto-rows:minmax(0,9cqw);gap:1.5cqw 2cqw}
+ .tvPeople:not(:has(li:nth-child(7))) .puck{width:8.2cqw}
+ .tvPeople:not(:has(li:nth-child(7))) b{font-size:2.45cqw}
+ .tvPeople li:nth-child(odd) .puck{rotate:-8deg}
+ .tvPeople li:nth-child(even) .puck{rotate:8deg}
+}
+.tvInvite{height:54cqw;background:var(--accent);color:white;border-radius:2.8cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.tvInvite h2{font:660 3.25cqw/1.1 var(--title);letter-spacing:-.045em}
+.tvInvite .roomQR{width:32cqw;border-radius:1.6cqw;overflow:hidden;margin:1.7cqw 0}
+.tvInvite strong{font:800 5.65cqw/1.04 DM,sans-serif;letter-spacing:.025em}
+.tvInvite span{font-size:1.82cqw;font-weight:540;max-width:95%;overflow-wrap:anywhere;line-height:1.2;margin-top:.7cqw}
+@media(max-aspect-ratio:1/1){
+ .tvLobby.tvWelcome{width:min(90vw,70dvh);display:flex;flex-direction:column-reverse;gap:5cqw;padding:4vw 0}
+ .tvInvite{height:auto;padding:5cqw;gap:1cqw;border-radius:6cqw}
+ .tvInvite h2{font-size:6cqw}
+ .tvInvite .roomQR{width:54cqw;border-radius:3cqw}
+ .tvInvite strong{font-size:10cqw}
+ .tvInvite span{font-size:3.8cqw}
+ .tvGuests{height:auto;display:block}
+ .tvGuests .brand,.tvFriends{display:none}
+ .tvGuests h1,.tvGuests .longTitle{font-size:7cqw;margin:0 0 4cqw}
+ .tvCount{font-size:4cqw;padding:3cqw 0;gap:2cqw}
+ .tvCount:before{width:2cqw;height:2cqw}
+ .tvPeople{grid-auto-rows:10cqw}
+ .tvPeople .puck{width:8.5cqw}
+ .tvPeople b{font-size:3.8cqw}
 }

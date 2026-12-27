@@ -8,3 +8,4 @@ test-results/
 .vercel/
 .impeccable/questions/
 .impeccable/config.local.json
+public/uqr.js

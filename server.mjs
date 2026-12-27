@@ -163,7 +163,7 @@ export function createApp(file=':memory:',options={}){
     }
     const name=path==='/'?'index.html':path==='/i'?'invite.html':path.slice(1)
     if(/^(?:fonts\/)?[\w-]+\.(js|css|woff2|html|svg|png)$/.test(name)){
-     const body=readFileSync(new URL(name,folder))
+     const body=readFileSync(name==='uqr.js'?new URL(import.meta.resolve('uqr')):new URL(name,folder))
      res.setHeader('Content-Type',types[name.split('.').pop()])
      return res.end(body)
     }

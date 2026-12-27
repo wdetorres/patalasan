@@ -1,6 +1,7 @@
 const $ = (s,root=document)=>root.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const esc = s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
 const icons={
+ qr:'M3 3h6v6H3z M15 3h6v6h-6z M3 15h6v6H3z M15 15h2v2h-2z M21 14v3 M14 21h3 M21 21h-1v-1',
  lobby:'M3 4h12v16H3zM10 12h1 M18 12h4m-3-3 3 3-3 3',
  shuffle:'M3 6h3c5 0 6 12 12 12h3m-3-3 3 3-3 3 M3 18h3q2.5 0 4-3 M14 9q2-3 4-3h3m-3-3 3 3-3 3',
  host:'M3 5h18v13H3z M9 21h6 M12 18v3 M8 9h8 M8 13h4',

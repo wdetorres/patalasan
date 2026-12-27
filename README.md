@@ -40,7 +40,7 @@ The server checks the Google token, intended audience, verified email and a sing
 
 ## Run on this computer
 
-Use Node.js 22.13 or newer with the built-in SQLite module. Guest games work offline. Run `npm ci` first for Google sign-in.
+Use Node.js 22.13 or newer with the built-in SQLite module. Run `npm ci` first to install the QR encoder and Google sign-in dependencies. Guest games and QR rendering work offline after installation.
 
 ```sh
 npm start
@@ -64,7 +64,7 @@ LAN mode listens on all IPv4 interfaces over plain HTTP. Use a trusted private n
 
 1. Choose **Host a game**. Name your group and game. The host sits out of the draw.
 2. Open **Questions**. Set the round label, prompt, answer and points. Add a photo, choose a background, or enter up to four choices. Save each slide. Use **+** to write the next one.
-3. From the lobby, click the room code to copy a link. Players can also enter the six-digit code on the home page. Use **TV view** with the same code for a display. Anyone with the code can watch the game.
+3. Open **TV view** to show the join QR and live roster until the team draw. Click the host’s room code to show the same QR or copy the link. Scanning opens the join page with the room code filled in. Players can also type the six digits on the home page. Anyone with the code can watch the game. The QR only joins the game. It does not add anyone to a friend group.
 4. Each player uses a unique name. To share one device, add the other teammates under **Edit players**. At least one player per team needs a connected device. Use the same names each night for consistent records. The host can release a name with **Reconnect** if someone changes phones.
 5. Draw 2 to 4 teams for 2 to 12 players. Bunutan picks the lineup once and plays the same reveal on all screens. Players can change their own avatar, then customize their team by tapping its name. Review the teams, swap players or reopen the lobby before starting.
 6. Teammates can both edit the answer and send private suggestions. The last edit received by the server before **Boards up** counts. The timer is a cue. Only the host freezes the boards. **Show boards** reveals the entries. **Reveal answer** lets the host award points. Use the settings icon on the leaderboard for corrections.
@@ -88,6 +88,6 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-The first command checks the rules, role-specific responses, host rotation, SQLite recovery and concurrent hosted updates using a test store. The browser suite uses separate sessions for a host, TV and players and writes screenshots under `test-results/`. Browser tests use an in-memory game server. The account browser test replaces the Google script and token verification with test doubles exclusively inside that test. Check live sign-in separately on an authorized origin.
+The first command checks the rules, role-specific responses, host rotation, SQLite recovery and concurrent hosted updates using a test store. The browser suite uses separate sessions for a host, TV and players and writes screenshots under `test-results/`. Browser tests use an in-memory game server and decode QR screenshots to check the actual join link. Vercel runs `npm run build` to serve the QR encoder from the app’s own domain. The account browser test replaces the Google script and token verification with test doubles exclusively inside that test. Check live sign-in separately on an authorized origin.
 
 The original clickable design studies are in `design/`. The app serves `public/`. DM Sans and Fraunces include their licenses under `public/fonts/`.

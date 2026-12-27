@@ -67,8 +67,28 @@ function results(){
  ${room.role==='host'?`<div class="nextHost">${room.friendGroup?`<a class="groupHost" href="${friendLink(room.friendGroup)}">View group ${ico('right')}</a>`:`<a class="groupHost" href="#save/${room.code}">Save to a group</a>${btn('handoff',ico('link')+' Next host','','light')}`}${btn('view:history','Past games','','light')}</div>`:''}
  </div>`
 }
+function tvWelcome(){
+ const n=room.roster.length
+ const roster=n?`<ul class="tvPeople">${room.roster.map(id=>`<li>${puck(id)}<b>${nameOf(id)}</b></li>`).join('')}</ul>`:
+  `<div class="tvFriends" aria-hidden="true">${[2,0,1,3].map(i=>face(i)).join('')}</div>`
+ return `<div class="tvLobby tvWelcome">
+  <section class="tvGuests">
+   <div class="brand">${boardMark}<strong>patalasan</strong></div>
+   <h1 class="${room.title.length>30?'longTitle':''}">${esc(room.title)}</h1>
+   <p class="tvCount" role="status">${n?times(n,'player')+' in the room':'Waiting for players'}</p>
+   ${roster}
+  </section>
+  <section class="tvInvite">
+   <h2 class="scanLabel">${localOnly?'Local room':'Scan to join'}</h2>
+   ${roomQR()}
+   <strong aria-label="Room code ${roomCode()}">${roomCode()}</strong>
+   <span>${localOnly?'Use the Wi-Fi address for phones':esc(location.host)}</span>
+  </section>
+ </div>`
+}
 function tv(){
  if(room.status==='playing')return `<div class="tvScreen">${slide(room.question,room.phase)}</div>`
+ if(room.status==='lobby'&&!room.groups)return tvWelcome()
  return `<div class="tvLobby"><h1>${esc(room.title)}</h1>${room.result?results():`<p>Room <strong>${roomCode()}</strong> · ${esc(location.host)}</p>${playSpace()}`}</div>`
 }
 function playerHead(){
