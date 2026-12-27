@@ -1,0 +1,10 @@
+node_modules/
+data/
+.env*
+*.sqlite*
+.DS_Store
+playwright-report/
+test-results/
+.vercel/
+.impeccable/questions/
+.impeccable/config.local.json

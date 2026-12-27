@@ -1,24 +1,65 @@
 # patalasan
 
-We take turns hosting trivia nights. Whoever’s up writes questions for the group, and everyone else writes their answers on whiteboards.
+A trivia night app for a group of friends who take turns hosting. The host writes the questions and runs the game. Teammates share a live whiteboard, even when they use different phones.
 
-The idea is to turn each phone into a whiteboard. The app handles collecting answers and keeping score, so the host can focus on running the night.
+## Play online
 
-## What we want to do
+Choose **Host a game** or enter the six-digit room code. Send players the invite link, including anyone joining from another country. Host controls are tied to the browser that created the room. Keep that browser’s site data and the next host link safe.
 
-- **Hosts** write questions, add photos, open a live room, and keep score. Each host gets to put their own spin on the rounds.
-- **Players** join the room from a phone or browser, follow along in real time, and either pick an option or write an answer.
+The Vercel deployment uses a Node function and a private Vercel Blob store. Connect a private store to the project so Vercel provides `BLOB_READ_WRITE_TOKEN`. Keep the framework set to Other and use the included `vercel.json`. Production and previews use separate storage prefixes. Only trusted project members should have access to the storage credential.
 
-## One round to try
+Room changes use conditional writes and retry on conflicts. Open screens stream updates from the server. Each active room also checks for updates from other instances, so teammates can see a short delay. The last answer the server saves before **Boards up** counts. Keep an eye on storage operations on the Hobby plan, especially during long games.
 
-The host shows a cropped photo of a table covered in empty plates and asks, *“Where did we eat right after we said we weren’t hungry?”*
+## Run on this computer
 
-Everyone types a guess in private. The host can see how many people are ready. On “boards up,” all the guesses appear together. The host lets everyone argue their case, shows the full photo with the restaurant sign, and decides whether “that place next to the gas station” earns a point.
+Use Node.js 22.13 or newer with the built-in SQLite module. The local server needs no external services.
 
-## Open questions
+```sh
+npm start
+```
 
-- Does each person get a board, or does a team share one?
-- What should hosts be able to change from round to round?
-- What’s worth keeping for the next host, and what should stay a surprise?
+Open [patalasan](http://127.0.0.1:4173/) and choose **Host a game**. Save a question, then invite players. The room can stay open while you write the rest of the game. Returning to the same host URL in the same browser restores the session.
 
-This project is in the brainstorming stage.
+## Play on the same Wi-Fi
+
+Stop the local server first and run the following command on the host computer.
+
+```sh
+npm run lan
+```
+
+Open the printed Wi-Fi address on the host, phones and TV. Use the same address throughout the game. For example, a host tab opened at 127.0.0.1 generates links that only work on that computer. Keep the server running and the computer awake.
+
+LAN mode listens on all IPv4 interfaces over plain HTTP. Use a trusted private network. For remote players, use the hosted app. Local games stay on the computer and cannot be resumed online.
+
+## Run a night
+
+1. Choose **Host a game**. Name your group and game. The host sits out of the draw.
+2. Open **Questions**. Set the round label, prompt, answer and points. Add a photo, choose a background, or enter up to four choices. Save each slide. Use **+** to write the next one.
+3. From the lobby, click the room code to copy a link. Players can also enter the six-digit code on the home page. Use **TV view** with the same code for a display. Anyone with the code can watch the game.
+4. Each player uses a unique name. To share one device, add the other teammates under **Edit players**. At least one player per team needs a connected device. Use the same names each night for consistent records. The host can release a name with **Reconnect** if someone changes phones.
+5. Draw 2 to 4 teams for 2 to 12 players. Bunutan picks the lineup once and plays the same reveal on all screens. Players can change their own avatar, then customize their team by tapping its name. Review the teams, swap players or reopen the lobby before starting.
+6. Teammates can both edit the answer and send private suggestions. The last edit received by the server before **Boards up** counts. The timer is a cue. Only the host freezes the boards. **Show boards** reveals the entries. **Reveal answer** lets the host award points. Use the settings icon on the leaderboard for corrections.
+7. To break a tie, add a question at the end or run a tiebreaker in the room. Select the winning team in **Final scores** if the leaders still have equal points. **Save to history** closes the game.
+8. Copy **Next host** to pass the group on privately. Creating a new room consumes that link. The next host gets the group history, previous teams and a blank question list. Starting a new group with the same display name creates a separate history.
+
+**Avoid repeat teammates** splits every pair from the most recent saved game. When the team count is too low, the lobby explains how to change it. **Keep last teams** preserves returning lineups and designs and fills the smallest teams with new players. Lineup records follow the people even if they rename their team. Each win counts once for each teammate. Hosts sit out of player statistics.
+
+## Data
+
+SQLite lives in `data/trivia.sqlite` by default. Set `DATA_DIR` to choose another directory and `PORT` to change the port. Use one server per data directory. Stop the server before copying the data directory for a backup. Keep the database and all private host links out of Git.
+
+A room stores the current game, including photos, answers and suggestions, until the game is saved. Saving keeps rosters, avatars, team designs, results and the host. It clears the question deck, images and board contents from the active game. Abandoned games remain in storage. The hosted app uses unguessable links to serve photos. Keep room codes and photo links within the group. Anyone with a room code can watch or join while registration is open. Browsers store device tokens in local storage. Names identify returning friends on the honor system. Use this with people you trust.
+
+## Development
+
+```sh
+npm test
+npm ci
+npx playwright install chromium
+npm run test:ui
+```
+
+The first command checks the rules, role-specific responses, host rotation, SQLite recovery and concurrent hosted updates using a test store. The browser suite uses separate sessions for a host, TV and players and writes screenshots under `test-results/`. Browser tests use an in-memory game server.
+
+The original clickable design studies are in `design/`. The app serves `public/`. DM Sans and Fraunces include their licenses under `public/fonts/`.

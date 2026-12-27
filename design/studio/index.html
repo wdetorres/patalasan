@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>patalasan · Design preview</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><strong>patalasan</strong><span>Preview</span></div>
+  <nav aria-label="Preview">
+    <button data-view="lobby">Lobby</button>
+    <button data-view="host">Host</button>
+    <button data-view="edit">Editor</button>
+    <button data-view="tv">TV</button>
+    <button data-view="phone">Phones</button>
+    <button data-view="history">History</button>
+  </nav>
+  <div class="previewActions">
+    <button id="versions" type="button">Compare</button>
+    <button id="reset" title="Restore all sample questions and answers" aria-label="Reset demo">Reset demo</button>
+  </div>
+</header>
+<main>
+  <div id="players" role="group" aria-label="Play as" hidden></div>
+  <div id="pair"></div>
+  <section id="deck" aria-label="Host demo controls"></section>
+  <div id="extra"></div>
+</main>
+<dialog id="photoZoom"><button class="close" aria-label="Close"></button><div id="pop"></div></dialog>
+<div id="notice" role="status"></div>
+<input type="file" accept="image/jpeg,image/png,image/webp" hidden id="file">
+<script>(function(){
+/*LOGIC*/
+})()</script>
+</body></html>

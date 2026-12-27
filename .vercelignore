@@ -1,0 +1,10 @@
+data/
+.env*
+*.sqlite*
+design/
+tests/
+test-results/
+playwright-report/
+.impeccable/
+*.md
+node_modules/

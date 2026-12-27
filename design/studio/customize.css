@@ -1,0 +1,56 @@
+/* Participant customization */
+.styleLink{gap:6px;max-width:100%;min-height:24px;color:var(--accent);margin-bottom:-4px}
+.styleLink small{font-weight:610;color:inherit}
+.styleLink:hover small{text-decoration:underline}
+.phoneHead>span b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.portrait{border-radius:50%;min-width:42px;height:42px;flex:none}
+.portrait:hover:not(:disabled){box-shadow:0 0 0 2px var(--accent)}
+#players .puck{width:25px;height:25px}
+.msg .puck{width:29px;height:29px}
+.customizeTeam{margin:0 auto;width:100%;height:45px;font-size:15px}
+.closet{width:min(402px,91vw);padding:23px}
+.closet h2{font-size:26px}
+.closet label,.closet legend{font-size:14px;font-weight:650;letter-spacing:-.015em}
+.closet input{font:550 16px DM,sans-serif;border-radius:12px;padding:11px 12px;margin:6px 0 0}
+.closet fieldset{min-width:0;border:0;margin:14px 0 0;padding:0}
+.closet legend{margin:0 0 5px;padding:0}
+.uniform{display:flex;align-items:center;gap:14px;min-height:112px;border-radius:15px;padding:18px;margin:18px 0 16px;color:#17171c}
+.emblem{flex:none;width:74px;height:74px;background:white;border-radius:50%;padding:4px;transform:rotate(-7deg)}
+.emblem svg{width:100%;height:100%}
+.uniform strong,.uniform span{display:block;overflow-wrap:anywhere}
+.uniform strong{font:710 26px/1.02 var(--title);letter-spacing:-.04em}
+.uniform span{font:580 14px/1.3 DM,sans-serif;margin-top:6px}
+.picker,.avatarPicker>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.picker button,.avatarPicker button{min-width:0;min-height:44px;border:2px solid transparent;border-radius:12px;padding:2px}
+.picker button:hover,.avatarPicker button:hover{background:#efeff6}
+.picker button[aria-pressed=true],.avatarPicker button[aria-pressed=true]{border-color:var(--accent)}
+.picker button svg,.avatarPicker button svg{display:block;width:100%;height:auto}
+.picker.ink button{border-radius:100%}
+.picker i{display:block;width:100%;background-color:var(--team);aspect-ratio:1;border-radius:100%}
+.picker.print,.avatarPicker>div{grid-template-columns:repeat(4,minmax(0,1fr))}
+.picker.print i{height:34px;border-radius:7px;--mark:#17152c32;background-image:var(--texture,none);background-size:var(--tile,auto)}
+.avatarPicker>div{gap:10px;padding:5px 0}
+.avatarPicker button{padding:4px;border-radius:50%}
+.uniform,.lineup,.a .slide .answers>div,.result strong[data-print],.writing[data-print]{
+ --mark:#17152c12;background-color:var(--team);background-image:var(--texture,none);background-size:var(--tile,auto)
+}
+[data-print=Dots]{--texture:radial-gradient(circle at 6px 6px,var(--mark) 2px,transparent 2.5px);--tile:14px 14px}
+[data-print=Grid]{--texture:linear-gradient(var(--mark) 1px,transparent 1px),linear-gradient(90deg,var(--mark) 1px,transparent 1px);--tile:16px 16px}
+[data-print=Checks]{--texture:conic-gradient(var(--mark) 25%,transparent 0 50%,var(--mark) 0 75%,transparent 0);--tile:26px 26px}
+.writing[data-print]{border:0;border-radius:15px;padding:8px 12px 12px;margin-top:var(--space);color:#17171c}
+.writing[data-print] .boardHead .face{width:26px;height:26px;background:#fff;border-radius:50%;padding:2px}
+.writing[data-print] .boardInput,.writing[data-print] .mc button:not(.on){background:white;color:#17171c;border-color:#17171c48}
+.writing[data-print] .mc button.on{background:#17171c;color:#fff;border-color:#17171c}
+.writing[data-print] small,.writing[data-print] .byline{color:#24202e}
+.writing[data-print] .boardInput::placeholder{color:#646470}
+@media(max-width:400px),(max-height:700px){
+ .closet{padding:18px 14px}
+ .closet h2{font-size:23px}
+ .uniform{margin:15px 0 12px;min-height:90px;padding:12px}
+ .uniform strong{font-size:22px}
+ .emblem{width:59px;height:59px}
+ .picker{gap:2px}
+ .picker.ink button{border-radius:12px}
+ .closet fieldset{margin-top:11px}
+ .closet .dialogActions{margin-top:14px}
+}

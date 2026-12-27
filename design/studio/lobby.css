@@ -1,0 +1,232 @@
+/* Lobby and team draw */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.lobbyBody{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:31px}
+.lobbyLeft{min-width:0}
+.playSpace{container-type:inline-size}
+.machine,.revealed{background:#3149f5;border-radius:18px;display:block;width:100%;aspect-ratio:760/496;overflow:hidden;color:#fff}
+.machine text{letter-spacing:-.02em}
+.machine .machineTitle{font:700 46px Fraunces,serif;letter-spacing:-1.8px}
+.machine .slot{fill:#17171c}
+.machine .slot .face{overflow:visible}
+.machine .slot .face g[fill]{fill:#ffffff}
+.machine .slot .face g g[fill]{fill:#17171c}
+.lobbyFoot{display:flex;align-items:center;gap:16px;padding-top:20px;min-height:67px;font-size:15px}
+.lobbyFoot>span{color:var(--muted);font-size:16px;font-weight:560}
+.lobbyFoot .primary{border-radius:60px;margin-left:auto;height:50px;padding:0 24px}
+.lobbyFoot .redraw{color:#4b4b56;padding:11px 5px;font-size:15px}
+.lobbyFoot .redraw:hover{color:var(--accent)}
+.lobbyBody.projected{display:block;max-width:840px;margin:auto}
+.revised .canvas.cinema .work{padding:20px 44px 24px}
+.revised .canvas.cinema .title{margin:0 auto 18px;max-width:840px}
+.cinema .sup{display:none}
+.cinema .title h1{font-size:29px}
+.cinema .room b{font-size:22px}
+.cinema .lobbyFoot{padding-top:14px}
+.roster{padding:3px 0;display:flex;flex-direction:column;gap:16px}
+.roster h2,.roomDialog h2{font:660 23px/1.2 var(--title);letter-spacing:-.035em}
+.rosterHead,.sizeChoice,.dialogActions{display:flex;align-items:center;gap:12px}
+.rosterHead{justify-content:space-between}
+.rosterHead h2 span{font:600 17px DM,sans-serif;color:var(--muted);margin-left:4px}
+.textLink{font-size:15px;color:var(--accent);padding:7px 4px}
+.textLink:hover,.redraw:hover{text-decoration:underline}
+.attendees{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px}
+.attendees>div{display:flex;align-items:center;gap:9px;min-width:0}
+.attendees b{font-weight:620;letter-spacing:-.02em;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.puck{flex:none}
+.attendees .puck{height:36px;width:36px}
+.teamOptions{padding-top:20px;margin-top:6px;border-top:1px solid var(--line)}
+.modeChoice{display:flex;gap:3px;padding:4px;background:#efeff2;border-radius:12px;margin:14px 0 12px}
+.modeChoice button{flex:auto;border-radius:9px;font-size:14px;color:#50505e;padding:11px 4px;letter-spacing:-.025em;white-space:nowrap}
+.modeChoice button[aria-pressed=true]{background:white;color:var(--text);box-shadow:0 1px 4px #18182524}
+.modeChoice button:hover:not(:disabled){color:var(--accent)}
+.sizeChoice{height:43px}
+.sizeChoice b{margin-right:auto;font-size:15px;font-weight:580}
+.sizeChoice strong{min-width:18px;font-size:18px;text-align:center}
+.avoid{width:100%;min-height:44px;justify-content:space-between;text-align:left;font-size:15px;font-weight:580}
+.avoid i{display:block;padding:3px;background:#b1b2be;border-radius:22px;width:42px;flex:none}
+.avoid i:before{content:'';display:block;width:19px;height:19px;border-radius:50%;background:white;transition:transform .18s}
+.avoid[aria-checked=true] i{background:var(--accent)}
+.avoid[aria-checked=true] i:before{transform:translateX(17px)}
+.avoid:hover:not(:disabled){color:var(--accent)}
+#avoidNote{margin:0;font-size:14px;color:var(--muted);line-height:1.35}
+#avoidNote.drawProblem,.roomDialog .drawProblem{color:#ad2449;font-weight:570}
+.returning{font-size:15px;line-height:1.4;color:var(--muted)}
+.revealed{display:flex;flex-direction:column;padding:4.1cqw;gap:3cqw}
+.revealed>div:first-child{display:flex;align-items:center;justify-content:space-between}
+.revealed h2{font:680 5.4cqw/1.15 var(--title);letter-spacing:-.04em}
+.revealed>div>span{font:600 2.7cqw DM,sans-serif}
+.lineupGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:1.7cqw;flex:1;min-height:0}
+.lineup{border-radius:2cqw;padding:2cqw 2.4cqw;display:flex;flex-direction:column;justify-content:space-between;color:#17171c;background:var(--team);min-width:0;animation:flipBoard .35s cubic-bezier(.18,.76,.25,1) both}
+.lineup:nth-child(2){animation-delay:60ms}
+.lineup:nth-child(3){animation-delay:120ms}
+.lineup:nth-child(4){animation-delay:180ms}
+.lineup>div{display:flex;align-items:center;gap:1.2cqw;font-size:2.75cqw;letter-spacing:-.03em;font-weight:630;overflow-wrap:anywhere}
+.lineup .face{width:4.5cqw;height:4.5cqw;background:white;border-radius:50%;padding:.23cqw}
+.lineup b{font:760 3.92cqw/1.07 DM,sans-serif;letter-spacing:-.04em;overflow-wrap:anywhere}
+.lineup small{font-size:2.42cqw;font-weight:540}
+.lineupGrid.n3 .lineup:last-child{grid-column:1/-1}
+.lineupGrid.n2 .lineup{padding:3cqw}
+.lineupGrid.n2 .lineup b{font-size:4.2cqw}
+.lineup.many b{font-size:2.85cqw}
+.lineup.many>div{font-size:2.4cqw}
+.lineup.many small{font-size:2.15cqw}
+#pop{--title:Fraunces,serif}
+.roomDialog{width:min(452px,91vw);padding:28px 25px 23px}
+.roomDialog h2{font-size:28px}
+.roomDialog p,.records p,.storageNote{font-size:14px;line-height:1.45;color:#60606c;margin:9px 0 15px}
+.dialogActions{justify-content:flex-end;margin-top:22px}
+.dialogActions button{height:45px;font-size:15px}
+.guestList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;max-height:48vh;overflow:auto;padding:4px}
+.guestList button,.editGroup button{border-radius:10px;padding:7px 10px;border:1px solid #d7d7de;font-size:15px}
+.guestList button{justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
+.guestList button[aria-pressed=true],.editGroup button[aria-pressed=true]{border-color:var(--accent);background:#edf0ff;color:#152db7}
+.guestList .puck{height:28px;width:28px}
+.guestList button svg:last-child{margin-left:auto}
+.guestList button[aria-pressed=false] svg:last-child{visibility:hidden}
+#guestForm{margin:12px 4px 0}
+.editGroup{display:grid;grid-template-columns:36px 1fr;align-items:center;gap:6px 10px;margin-top:12px}
+.editGroup input{font-weight:620;margin:0;padding:7px 10px}
+.editGroup>div{grid-column:2;display:flex;gap:5px;flex-wrap:wrap}
+.editGroup .face{width:36px;height:36px}
+.editGroup button{font-size:14px;padding:7px 10px}
+.snapshot{display:flex;gap:10px;align-items:center;border-block-start:1px solid #e4e4eb;padding:15px 0}
+.snapshot small,.records small{display:block;color:#605f6b;margin-top:3px;font:480 14px DM,sans-serif;letter-spacing:-.015em}
+.snapshot>span{margin-right:auto}
+.snapshot strong{font-size:21px}
+.recordTabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.recordTabs button{padding:8px 0 15px;color:var(--muted);font-size:17px;border-bottom:3px solid transparent}
+.recordTabs button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.recordTabs button:hover{color:var(--text)}
+.nightRow,.statsRow{display:grid;width:100%;text-align:left;align-items:center;min-height:84px;border-bottom:1px solid var(--line);gap:14px;letter-spacing:-.02em;font-size:17px;font-weight:590;padding:12px 8px;line-height:1.25}
+.nightRow{grid-template-columns:1fr 1fr 2.25fr .75fr 20px}
+.nightRow>span:nth-child(3),.statsRow>span:first-child{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}
+.nightRow .face,.statsRow .face{width:39px;height:39px}
+button.nightRow:hover{background:#f4f5ff}
+.statsRow{grid-template-columns:minmax(0,3fr) 1fr 1fr 1fr;min-height:66px}
+.statsRow>*:not(:first-child){text-align:right}
+.statsRow>span>small{min-width:20px}
+.recordLabels{min-height:44px;font-size:14px;color:var(--muted);font-weight:540}
+.records p{font-size:15px}
+.standings{width:min(430px,91vw);padding:clamp(16px,4vw,25px)}
+.standings h2{font:680 28px/1.2 var(--title);letter-spacing:-.04em;padding-right:34px}
+.standings fieldset{display:grid;gap:8px;min-width:0;border:0;padding:0;margin:16px 0 20px}
+.standings legend{padding:0;margin-bottom:12px;color:#494954;font-weight:550}
+.standings fieldset>*:not(legend){display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:11px;align-items:center;min-height:60px;padding:9px 12px;border:1px solid transparent;border-radius:13px}
+.standings fieldset.tied>*:not(legend){grid-template-columns:36px minmax(0,1fr) auto 20px}
+.standings .face{width:36px;height:36px}
+.standings b{font-size:16px;font-weight:640;letter-spacing:-.025em;overflow-wrap:anywhere}
+.standings strong{font-size:19px;font-variant-numeric:tabular-nums}
+.standings fieldset label:not(legend){border-color:#dedee5;cursor:pointer}
+.standings fieldset label:hover,.standings fieldset label:focus-within{border-color:var(--accent)}
+.standings fieldset label:has(:checked){background:#f0f2ff;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.standings input[type=radio]{width:19px;height:19px;accent-color:var(--accent);padding:0;margin:0;cursor:pointer}
+.standings .primary{width:100%;height:48px;border-radius:25px}
+.standings .storageNote{text-align:center;font-size:13px;margin:10px 0 0}
+@media(max-width:380px){
+ .standings h2{font-size:24px}
+ .standings fieldset.tied>*:not(legend){grid-template-columns:30px minmax(0,1fr) auto 20px;gap:8px;padding-inline:8px}
+ .standings .face{width:30px;height:30px}
+ .standings b{font-size:15px}
+}
+.team b{white-space:normal;overflow-wrap:anywhere}
+.team>div{overflow:hidden}
+.revised .team span{white-space:normal;overflow-wrap:anywhere}
+.team strong,.team button{flex-shrink:0}
+.team{min-height:70px;padding:6px 0}
+.slide .count2{grid-template-rows:1fr}
+.slide .count3>div:last-child{grid-column:span 2}
+.messages:empty{height:0}
+body[data-view=phone] #pair.twins.onePhone{grid-template-columns:minmax(0,var(--frame))}
+@media(min-width:821px) and (max-width:1220px){
+ header{padding:0 1.75vw;gap:8px}
+ nav button{padding:10px 9px;gap:5px}
+ .brand span{display:none}
+}
+@media(min-width:821px) and (max-width:940px){
+ nav button{padding:10px 9px;font-size:13px}
+ nav button svg{display:none}
+}
+@media(min-width:651px) and (max-width:820px){
+ body[data-view=phone] nav button{padding:9px 6px;font-size:13px}
+}
+@media(max-width:650px){
+ nav button{padding-inline:4px;font-size:12px}
+ .lobbyBody{display:flex;flex-direction:column;gap:21px}
+ #pair.revised .lobby .title{flex-direction:column;gap:8px}
+ #pair.revised .lobby .tools{width:100%;justify-content:space-between}
+ #pair.revised .lobby .room{display:inline-flex;padding:0;height:32px;font-size:14px}
+ #pair.revised .lobby .tools .light{height:35px;padding:0 9px}
+ .lobby .machine,.lobby .revealed{border-radius:12px}
+ .lobbyFoot{gap:8px;padding-top:12px;min-height:50px}
+ .lobbyFoot>span{font-size:13px;max-width:48%}
+ #pair.revised .lobbyFoot button{font-size:13px;gap:5px;height:42px;padding:0 10px}
+ .lobbyFoot .redraw{padding:0!important}
+ .lobbyFoot .redraw svg,.lobbyFoot .light svg{display:none}
+ .rosterHead h2,.teamOptions h2{font-size:20px}
+ .attendees{gap:8px}
+ .attendees .puck{width:30px;height:30px}
+ .roster{gap:12px}
+ .teamOptions{padding-top:12px;margin-top:0}
+ .teamOptions .sizeChoice .tiny{width:40px;height:40px}
+ .teamOptions .modeChoice{margin:9px 0}
+ .lineup small{font-size:2.7cqw}
+ .roomDialog{padding:20px 13px}
+ .roomDialog p{margin-right:10px}
+ .guestList{gap:7px}
+ .guestList button{padding:6px;gap:4px;font-size:13px}
+ .guestList .puck{width:24px;height:24px}
+ .guestList button svg:last-child{width:13px}
+ .nightRow,.statsRow{gap:6px;font-size:14px;padding:12px 0}
+ .nightRow{grid-template-columns:1fr 1.8fr auto 14px}
+ .nightRow>span:nth-child(2),.nightRow .face,.statsRow>span>small{display:none}
+ .statsRow{grid-template-columns:minmax(0,2.5fr) .86fr 1fr 1.2fr}
+ .records small,.recordLabels{font-size:12px}
+ .recordTabs{gap:20px}
+ .recordTabs button{font-size:15px}
+ .statsRow>span:first-child{gap:5px}
+ .statsRow .face,.statsRow .puck{width:27px;height:27px}
+ .statsRow>span>b{font-size:13px}
+ #pair.revised .host .tools{flex-wrap:wrap;gap:6px;justify-content:flex-end}
+ #pair.revised .host .tools button{height:35px}
+}
+@media(max-width:380px){
+ nav button{font-size:11.5px;padding:11px 2px}
+ .lobbyFoot .primary svg{display:none}
+ #pair.revised .lobbyFoot button{font-size:12px;padding:0 7px}
+ .lobbyFoot .redraw{max-width:58px}
+ .guestList .puck{display:none}
+}
+.hostPick{margin-top:17px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hostPick select{flex:1;padding:9px;font:inherit;color:var(--text);border:1px solid var(--line);border-radius:10px;background:white}
+.joinIntro{background:#3149f5;color:white;padding:26px 20px;border-radius:19px;text-align:center}
+.joinIntro .puck{width:56px;height:56px;rotate:-12deg}
+.joinIntro .puck:nth-child(2){rotate:12deg;translate:0 -8px}
+.joinPhone h2{font:680 30px/1.15 var(--title);letter-spacing:-.035em;margin:16px 0 6px}
+.joinPhone p{line-height:1.45;font-size:14px;color:var(--muted);margin:12px 0 20px}
+.joinPhone .boardHead{margin-top:14px}
+.joinPhone .phoneHead .portrait{align-items:center}
+.joinGuest{min-height:465px}
+#joinForm{padding:0 3px 10px}
+#joinForm input{padding-right:12px}
+#joinForm label{display:block;margin-top:17px}
+#joinForm button{position:static;transform:none;width:100%;height:49px;border-radius:26px}
+.device.joinPhone{padding:16px 16px 0}
+.device.joinPhone .face{max-width:100%}
+@media(min-width:651px){
+ body[data-view=lobby] #pair.revised:has(.cinema){max-width:clamp(700px,calc(131dvh - 176px),1440px)}
+}
+@media(max-width:650px){
+ .roster .teamOptions{order:-1;border-top:0;border-bottom:1px solid var(--line);padding-top:0;padding-bottom:14px}
+ .roster .teamOptions h2{display:none}
+ .roster .modeChoice{margin-top:0}
+ .roster .sizeChoice,.roster .returning{margin-top:9px}
+ .roster .returning{font-size:14px}
+ .lobby .revealed,.joinGuest .revealed{aspect-ratio:auto;min-height:240px;gap:12px}
+ .lobby .lineupGrid,.joinGuest .lineupGrid{grid-auto-rows:1fr}
+ .lobby .lineup,.joinGuest .lineup{gap:6px;padding:9px}
+ .lobby .lineup>div,.joinGuest .lineup>div{font-size:11px}
+ .lobby .lineup b,.joinGuest .lineup b{font-size:14px}
+ .lobby .lineup small,.joinGuest .lineup small{font-size:11px}
+ .phoneHead>span{min-width:0}
+ .joinPhone h2{font-size:26px}
+}
