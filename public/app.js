@@ -237,7 +237,7 @@ async function action(button){
   case 'home':location.assign('/');break
   case 'how':return scrollHome($('#how'))
   case 'top':return scrollHome($('.mast .brand'))
-  case 'demo':return exampleBoards(!$('.example').classList.contains('revealed'))
+  case 'demo':return exampleBoards(!$('.example').classList.contains('boardsShown'))
   case 'hostMode':return landing('create')
   case 'joinMode':case 'tvMode':return landing(a==='tvMode'?'tv':'join',$('[name="code"]')?.value||'')
   case 'view':return navigate(v)

@@ -55,8 +55,8 @@
 .miniBoards span{justify-content:center;gap:6px;margin-top:8px;font-size:clamp(13px,1.18vw,17px)}
 .miniBoards .face{width:24px;height:24px}
 .flip{margin-top:30px;min-width:156px}
-.revealed .miniBoards b{animation:turnBoard .4s cubic-bezier(.22,.88,.35,1.2) backwards}
-.revealed .miniBoards>div+div b{animation-delay:.1s}
+.boardsShown .miniBoards b{animation:turnBoard .4s cubic-bezier(.22,.88,.35,1.2) backwards}
+.boardsShown .miniBoards>div+div b{animation-delay:.1s}
 @keyframes turnBoard{from{transform:perspective(450px) rotateX(-90deg)}}
 .home footer{padding:36px 0}
 .home footer .brand{font-size:20px}
