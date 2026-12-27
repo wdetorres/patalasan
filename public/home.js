@@ -78,6 +78,7 @@ function home(){
  <nav aria-label="Main">
   ${btn('how','How to play','','learn')}
   ${btn('tvMode',ico('tv',19)+'<span>TV view</span>','TV view','bigScreen')}
+  <a href="#groups" class="myGroups" aria-label="My groups">${ico('users',20)}<span>My groups</span></a>
   ${host}
  </nav></header>
  <section class="front frame">

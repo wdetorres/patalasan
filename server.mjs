@@ -1,3 +1,5 @@
+import {accounts} from './accounts.mjs'
+import {sqliteDocuments} from './account-store.mjs'
 import {createServer} from 'node:http'
 import {randomInt} from 'node:crypto'
 import {DatabaseSync} from 'node:sqlite'
@@ -9,13 +11,14 @@ import {newRoom,join,act,who,project,secret,clubFrom,GameError,check} from './ga
 
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',woff2:'font/woff2',svg:'image/svg+xml'}
 const folder=new URL('./public/',import.meta.url)
-export function createApp(file=':memory:'){
+export function createApp(file=':memory:',options={}){
  const db=new DatabaseSync(file)
  db.exec(`PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS clubs(id TEXT PRIMARY KEY, data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, code TEXT, bytes BLOB NOT NULL);`)
  const read=code=>db.prepare('SELECT data FROM rooms WHERE code=?').get(code)?.data
+ const groups=accounts(sqliteDocuments(db),code=>JSON.parse(read(code)||'null'),{...options,secure:false})
  const listeners=new Map()
  function send(client,r){
   try{
@@ -48,7 +51,7 @@ export function createApp(file=':memory:'){
   try{
    db.prepare('INSERT OR REPLACE INTO rooms VALUES (?,?)').run(r.code,JSON.stringify(r))
    if(r.status==='finished'){
-    db.prepare('INSERT OR REPLACE INTO clubs VALUES (?,?)').run(r.clubKey,JSON.stringify(clubFrom(r)))
+    if(!r.friendGroup)db.prepare('INSERT OR REPLACE INTO clubs VALUES (?,?)').run(r.clubKey,JSON.stringify(clubFrom(r)))
     db.prepare('DELETE FROM media WHERE code=?').run(r.code)
    }
    if(usedKey)db.prepare('DELETE FROM clubs WHERE id=?').run(usedKey)
@@ -64,10 +67,16 @@ export function createApp(file=':memory:'){
   if(!bucket||Date.now()>bucket.until)requests.set(key,{n:1,until:Date.now()+60000})
   else check(++bucket.n<=90,'Too many requests. Try again in a minute.')
  }
- function api(m,res,req){
+ async function api(m,res,req){
   check(m&&typeof m.op==='string')
   limit(req,m.op)
   const reply=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value))}
+  const authReq={headers:new Headers(req.headers)}
+  if(groups.handles(m.op)){
+   const {body,cookie}=await groups.dispatch(authReq,m)
+   if(cookie)res.setHeader('Set-Cookie',cookie)
+   return reply(body)
+  }
   let club
   if(m.groupKey){
    check(typeof m.groupKey==='string')
@@ -80,17 +89,22 @@ export function createApp(file=':memory:'){
    return reply({name:club.name,nights:club.nights.length})
   }
   if(m.op==='create'){
+   check(!(club&&m.friendGroup))
+   const friend=m.friendGroup?await groups.prepare(authReq,m.friendGroup):null
    let code
    do{code=String(randomInt(100000,1000000))}while(read(code))
-   const r=newRoom(code,m,club)
+   const r=newRoom(code,m,friend?.club||club)
+   if(friend){r.friendGroup=friend.club.id;r.hostAccount=friend.user}
    // An invitation creates exactly one successor. A fresh key is issued at the next finish.
    persist(r,club?.key)
+   await groups.register(r)
    return reply({code,token:r.hostKey})
   }
   check(typeof m.code==='string'&&/^\d{6}$/.test(m.code),'Enter a six-digit room code.')
   const row=read(m.code)
   check(row,'Room not found. Check the code.')
   const r=JSON.parse(row)
+  await groups.guard(authReq,r,m.token)
   if(m.op==='watch')return watch(r,m.token,res)
   if(m.op==='join'){
    const token=join(r,m.name)
@@ -116,13 +130,15 @@ export function createApp(file=':memory:'){
   }
   act(r,user,m)
   persist(r)
+  await groups.record(r)
   return reply(project(r,user))
  }
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
-  res.setHeader('Referrer-Policy','no-referrer')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+  res.setHeader('Referrer-Policy','strict-origin-when-cross-origin')
+  res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups')
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
   try{
    const path=req.url.split('?')[0]
    if(req.method==='POST'&&path==='/api'){
@@ -135,7 +151,7 @@ export function createApp(file=':memory:'){
      chunks.push(chunk)
     }
     const m=JSON.parse(Buffer.concat(chunks).toString())
-    return api(m,res,req)
+    return await api(m,res,req)
    }
    if(req.method==='GET'){
     if(/^\/media\/[a-f0-9]{48}$/.test(path)){

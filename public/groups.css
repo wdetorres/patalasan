@@ -1,0 +1,86 @@
+.myGroups,.useGroup,.groupHost,.groupMembers,.backGroups,.groupTitle,.groupsPage header,.accountName,.groupTitle>div,.groupList>a,.groupList>button,.firstNight,.openNight,#newFriends>div{display:flex;align-items:center;gap:10px}
+.myGroups{font-weight:670;font-size:16px;white-space:nowrap;min-height:42px;gap:7px}
+.myGroups:hover,.useGroup,.backGroups:hover{color:var(--accent)}
+.useGroup,.backGroups{min-height:36px;font-weight:650;gap:6px;width:fit-content}
+.groupsPage{margin:auto;width:min(90%,1160px);letter-spacing:-.02em}
+.groupsPage header,.groupTitle,.openNight{justify-content:space-between}
+.groupsPage header{padding:28px 0;border-bottom:1px solid var(--line)}
+.groupsPage .brand{font-size:25px}
+.accountName{gap:20px;min-width:0}
+.accountName b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.accountName button{flex:none}
+.groupContent{max-width:900px;margin:clamp(28px,6vh,78px) auto 60px}
+.groupsPage h1{font-size:clamp(36px,4.6vw,60px);line-height:1.06;letter-spacing:-.05em;overflow-wrap:anywhere}
+.groupContent #formError{text-align:center}
+.groupLead,.firstNight p,.accountIntro p{font-size:17px;line-height:1.5;color:#555563;margin-top:12px}
+.accountIntro,.shelf{max-width:610px;margin:clamp(52px,12vh,160px) auto 0}
+.accountIntro{text-align:center}
+.accountIntro p{max-width:380px;margin-inline:auto}
+.accountIntro .backGroups{margin:20px auto}
+.accountIntro>.face{width:80px;height:auto;margin-bottom:18px}
+.accountIntro .primary{margin-top:22px}
+#googleButton{display:flex;justify-content:center;min-height:42px;margin:30px auto 16px;font-weight:620}
+.gather{display:flex;justify-content:center;align-items:flex-end;margin-bottom:36px}
+.gather svg{width:76px;height:auto;rotate:-14deg}
+.gather svg:nth-child(2){width:96px;margin:0 -6px 8px}
+.gather svg:last-child{rotate:14deg}
+.groupList{margin-block:32px}
+.groupList>a,.groupList>button{width:100%;font-size:20px;text-align:left;border-block-end:1px solid var(--line);min-height:88px;gap:14px;padding:12px 0}
+.groupList span,.openNight span{flex:1;overflow-wrap:anywhere}
+.groupList small,.openNight small{display:block;color:var(--muted);font-size:15px;font-weight:500;margin-top:5px}
+.groupList :is(a,button):hover b{color:var(--accent)}
+#newFriends label{font-size:17px;font-weight:680}
+#newFriends>div{margin-top:12px}
+#newFriends input{height:50px;padding:12px 16px}
+#newFriends button,.groupHost{background:var(--accent);color:white;min-height:48px;padding:0 22px;font-size:16px;font-weight:660;position:static;transform:none;border-radius:40px;width:auto;flex:none;justify-content:center}
+#newFriends button:hover,.groupHost:hover{background:#233adc}
+#newFriends button:active{transform:scale(.98)}
+#newFriends+.backGroups{margin-top:24px}
+.groupTitle{margin-top:22px;gap:24px}
+.groupTitle>div{flex:none}
+.groupTitle .light,.openNight .light{border-radius:28px;height:48px}
+.groupMembers{margin-top:16px;font-size:16px;overflow-wrap:anywhere}
+.groupMembers svg{flex:none}
+.groupPlan{margin-top:9px;font-weight:550;color:var(--muted)}
+.openNights,.groupRecords{margin-top:38px}
+.openNight{font-size:17px;border-bottom:1px solid var(--line);padding:16px 0}
+.openNight button{flex:none;font-size:14px}
+.firstNight{border-top:1px solid var(--line);padding:34px 0;gap:18px}
+.firstNight p{margin-top:6px}
+.firstNight svg{width:64px;height:auto}
+.firstNight h2,.openNights h2{font:650 28px/1.15 var(--title);letter-spacing:-.04em}
+.groupRecords .nightRow span,.groupRecords .statsRow span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:850px){
+ .groupTitle{align-items:flex-start;flex-direction:column}
+ .mast nav{gap:16px}
+ .myGroups span{display:none}
+ .myGroups{width:32px;justify-content:center}
+}
+@media(max-width:600px){
+ .mast nav{gap:8px}
+ .mast .bigScreen{width:30px}
+ .mast{gap:6px}
+ .mast .hostButton{padding-inline:12px}
+ .groupsPage header{padding:18px 0}
+ .groupsPage .brand{font-size:19px;gap:5px}
+ .groupsPage .brand svg{width:26px}
+ .accountName{gap:10px}
+ .groupTitle{gap:18px;margin-top:14px}
+ .groupTitle .light,.groupHost{font-size:14px;min-height:44px;height:auto;padding-inline:14px}
+ .groupTitle>div{gap:8px;flex-wrap:wrap}
+ .groupMembers,.groupLead,.firstNight p,.openNight{font-size:15px}
+ .groupPlan{font-size:14px}
+ .shelf{margin-top:40px}
+ #newFriends>div{display:grid}
+ .firstNight{align-items:flex-start;gap:12px}
+ .firstNight svg{width:46px}
+ .firstNight h2{font-size:24px}
+ .groupList>a,.groupList>button{font-size:18px}
+ .groupList small{font-size:14px}
+}
+@media(max-width:370px){
+ .mast nav{gap:5px}
+ .mast .hostButton{font-size:13px;padding-inline:9px}
+ .mast .myGroups,.mast .bigScreen{width:26px}
+ .groupTitle .light,.groupHost{padding-inline:11px}
+}

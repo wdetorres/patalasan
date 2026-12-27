@@ -1,0 +1,127 @@
+'use strict'
+let accountView,friendGroup
+const groupRoutes=['groups','friends','invite','save','start']
+const friendLink=id=>'#friends/'+id
+function groupPage(content){
+ root.innerHTML=`<div class="groupsPage">
+  <header>${homeLogo()}${accountView?.account?`<div class="accountName"><b>${esc(accountView.account.name)}</b>${btn('logout','Sign out','','textLink')}</div>`:''}</header>
+  <div class="groupContent">${content}<p id="formError" role="alert"></p></div>
+ </div>`
+}
+function signIn(available){
+ groupPage(`<section class="accountIntro">
+  <div class="gather">${[1,0,2].map(i=>face(i)).join('')}</div>
+  <h1>${route==='invite'?'Join your friends':route==='save'?'Keep this result':'Your friend groups'}</h1>
+  <p>Sign in to share a game history, keep track of wins, and take turns hosting.</p>
+  <div id="googleButton">${available?'Loading Google sign-in…':'Google sign-in isn’t set up here yet.'}</div>
+  <a class="textLink" href="/">Keep playing as a guest ${ico('right',16)}</a>
+ </section>`)
+ if(available)loadGoogle().catch(report)
+}
+
+async function loadGoogle(){
+ const failed=()=>Error('Google couldn’t load. Allow Google sign-in and reload this page.')
+ const load=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src='https://accounts.google.com/gsi/client'
+  script.onload=resolve
+  script.onerror=()=>reject(failed())
+  document.head.append(script)
+ })
+ const [{clientId,nonce}]=await Promise.all([api('beginLogin'),load])
+ const target=$('#googleButton')
+ if(!window.google?.accounts?.id)throw failed()
+ target.replaceChildren()
+ window.google.accounts.id.initialize({client_id:clientId,nonce,auto_select:false,callback:async ({credential})=>{
+  try{await api('googleLogin',{credential});location.reload()}
+  catch(e){report(e)}
+ }})
+ window.google.accounts.id.renderButton(target,{type:'standard',shape:'pill',size:'large',text:'continue_with',theme:'outline'})
+}
+
+const planLabel=g=>g.plan==='complimentary'?'Complimentary':g.trial.complete?'Trial complete · Unlocked in beta':`${g.trial.used} of ${g.trial.total} trial games · Unlocked in beta`
+const groupBack=()=>`<a class="backGroups" href="#groups">${ico('back',16)} All groups</a>`
+
+function listGroups(){
+ const choices=accountView.groups
+ const saving=route==='save'
+ const header=saving?'Save to a group':'Your friend groups'
+ const subtitle=saving?'This adds the final scores and teams to the group’s history.':'Everyone in a group can host. Guests can still join using a room code.'
+ groupPage(`<div class="shelf">
+ <h1>${header}</h1><p class="groupLead">${subtitle}</p>
+ <div class="groupList">${choices.map((g,i)=>{
+  const body=`${face(i%4)}<span><b>${esc(g.name)}</b><small>${times(g.members,'member')} · ${times(g.played,'game')}${g.plan==='complimentary'?' · Complimentary':''}</small></span>${ico('next')}`
+  return saving?btn('saveGroup:'+g.id,body):`<a href="${friendLink(g.id)}">${body}</a>`
+ }).join('')}</div>
+ <form id="newFriends">
+ <label for="friendsName">${choices.length?'Create another group':'Name your group'}</label>
+ <div><input id="friendsName" name="name" required maxlength="36" placeholder="The Regulars">
+ <button type="submit">${saving?'Create & save':'Create group'} ${ico('right')}</button></div></form>
+ ${saving?`<a class="backGroups" href="#host/${param}">${ico('back')} Back to scores</a>`:''}
+ </div>`)
+}
+function showGroup(g){
+ friendGroup=g
+ people=g.people
+ nights=g.nights
+ const current=g.pending.map(a=>`<div class="openNight">
+ <span><b>${esc(a.title)}</b><small>Room ${a.code}</small></span>
+ ${a.mine?btn('resumeGroup:'+a.code,'Resume hosting '+ico('right',16),'','light'):`<a class="light" href="#join/${a.code}">Join game</a>`}</div>`).join('')
+ groupPage(`${groupBack()}
+ <div class="groupTitle"><h1>${esc(g.name)}</h1><div>
+ ${g.owner?btn('friendInvite',ico('link')+' Invite friends','','light'):''}
+ <a class="groupHost" href="#start/${g.id}">Host a game ${ico('right')}</a></div></div>
+ <div class="groupMembers">${ico('users')}<span>${g.names.map(esc).join(', ')}</span></div>
+ <div class="groupPlan">${planLabel(g)}</div>
+ ${current?`<section class="openNights"><h2>Open games</h2>${current}</section>`:''}
+ <section class="groupRecords">${nights.length?records():`<div class="firstNight">${face(0)}<div><h2>Ready for game one?</h2><p>Your first result will appear here when the host saves the final scores.</p></div></div>`}</section>`)
+}
+
+async function openGroups(){
+ groupPage('<p class="groupLead" role="status">Opening your groups…</p>')
+ accountView=await api('account')
+ if(!accountView.account)return signIn(accountView.available)
+ if(route==='invite'){
+  groupPage(`<section class="accountIntro">${face(1)}<h1>Join the group?</h1>
+   <p>Members can see your first name, view the group’s scores, and host the next game.</p>
+   ${btn('acceptFriends','Join group '+ico('right'),'','primary')}
+   ${groupBack()}</section>`)
+  return
+ }
+ if(route==='save'&&(!/^\d{6}$/.test(param)||!recall('host/'+param)))throw Error('Open the scores in the browser you used to host.')
+ if(route==='groups'||route==='save')return listGroups()
+ const group=await api('myGroup',{id:param})
+ if(route==='start')return landing('create','',group)
+ showGroup(group)
+}
+
+async function chooseGroup(id){
+ if(route==='save')await api('saveResult',{id,code:param,token:recall('host/'+param)})
+ location.hash=friendLink(id)
+}
+function friendInvite(){
+ share('Invite friends','Anyone with this link can sign in, see the group’s history, and host a game. Share it only with friends.',
+  url('invite/'+friendGroup.invite),btn('replaceInvite','Replace link','','light'))
+}
+async function groupAction(a,v){
+ switch(a){
+  case 'logout':
+   await api('signOut')
+   return location.assign('/')
+  case 'acceptFriends':{
+   const g=await api('acceptInvite',{invite:param})
+   return chooseGroup(g.id)
+  }
+  case 'saveGroup':return chooseGroup(v)
+  case 'friendInvite':return friendInvite()
+  case 'replaceInvite':{
+   friendGroup=await api('resetInvite',{id:friendGroup.id})
+   friendInvite()
+   return notice('Old invitation disabled.')
+  }
+  case 'resumeGroup':{
+   const {code,token}=await api('resumeHost',{id:friendGroup.id,code:v})
+   return connect('host',code,token)
+  }
+ }
+}

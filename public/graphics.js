@@ -47,7 +47,7 @@ const face=(i,fill=colors[i])=>`<svg aria-hidden="true" class="face" viewBox="0 
 ][i]}<g fill="#17171c"><ellipse cx="18" cy="21" rx="2.2" ry="4.2"/>${i===1?'<path d="M27 22q3-9 8 0" stroke="#17171c" stroke-width="2.5" fill="none"/>':'<ellipse cx="30" cy="21" rx="2.2" ry="4.2"/>'}</g><path stroke="#17171c" fill="none" stroke-width="2.5" stroke-linecap="round" d="${['M15 28q9 14 19 0','M18 29q8 7 15-2','M18 31q6-8 12 0','M19 29h10','M17 29q3 6 7 0q4 6 7 0M24 29v-2M7 25l5 1m-5 5 5-2m24-3 5-1m-5 4 5 2','M21 30q3-6 6 0q-3 6-6 0'][i]}"/></g></svg>`
 const puckColors=['#ffe456','#ffabcf','#9cf1cd','#c6b4ff','#8de4ff','#ffb5ba','#dbf58b','#ffdf72','#fface7','#b4e5ff','#a8efd8','#cdc1ff']
 function puckArt(id,custom=true){
- if(custom)id=room?.avatars?.[id]??id
+ if(custom)id=(room?.avatars??friendGroup?.avatars)?.[id]??id
  const ink='#161627', c=puckColors[id%puckColors.length]
  const eye=(x,y=0)=>`<ellipse cx="${x}" cy="${y-4}" rx="2.65" ry="5"/>`
  const happy='M-10 5Q0 19 11 5'

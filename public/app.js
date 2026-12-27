@@ -154,6 +154,7 @@ function landing(mode='join',code='',club=null){
  <section class="entry">
  ${club?'':`<div class="modeChoice">${btn('joinMode','Join','','',`aria-pressed="${mode==='join'}"`)}${btn('hostMode','Host','','',`aria-pressed="${host}"`)}${btn('tvMode',ico('tv',17)+' TV','','',`aria-pressed="${display}"`)}</div>`}
  <h1>${help}</h1>
+ ${host&&!club?'<a href="#groups" class="useGroup">Host for a saved group '+ico('right',16)+'</a>':club?.id?groupBack():''}
  <form id="entry" data-mode="${mode}">
  ${host?`${club?'':`<label>Friend group<input name="club" maxlength="36" placeholder="The Regulars" required></label>`}
  <label>Game name<input name="title" maxlength="48" value="${defaultTitle}" required></label>`:
@@ -186,6 +187,7 @@ async function enter(form){
   }
  }
  if(groupKey&&mode==='create')data.groupKey=groupKey
+ if(route==='start'&&mode==='create')data.friendGroup=param
  const result=await api(mode,data)
  connect(mode==='create'?'host':'play',result.code,result.token)
 }
@@ -201,7 +203,7 @@ function hostView(){
  sections.push(['history','history','Past games'])
  const tools=`<div class="tools">
  ${view==='host'?btn('endGame','Finish game','','light'):''}
- ${!ended?btn('invite','Room <b>'+roomCode()+'</b>'+ico('link',16),'Invite players','room'):view==='history'?btn('handoff','Next host','','light'):''}
+ ${!ended?btn('invite','Room <b>'+roomCode()+'</b>'+ico('link',16),'Invite players','room'):view==='history'?(room.friendGroup?`<a class="light" href="${friendLink(room.friendGroup)}">View group</a>`:btn('handoff','Next host','','light')):''}
  ${!ended?`<a class="light tvLink" href="#tv/${room.code}" target="_blank" rel="noopener">${ico('tv')}TV view</a>`:''}
  </div>`
  const subtitle={lobby:'Lobby',edit:'Question editor',host:'Live game',history:'Past games',results:'Final scores'}[view]
@@ -246,7 +248,12 @@ async function action(button){
   case 'handoff':return share('Next host','Give this private, one-use link to the next host. They’ll get the group history and a blank set of questions.',url('group/'+room.clubKey),`<a href="#group/${room.clubKey}" class="light">Host again</a>`)
   case 'copy':return copy()
   case 'night':return pastGame(i)
-  case 'records':historyTab=v;return render()
+  case 'records':
+   historyTab=v
+   if(!room&&friendGroup){$('.groupRecords').innerHTML=records();return}
+   return render()
+  case 'logout':case 'acceptFriends':case 'saveGroup':case 'friendInvite':case 'replaceInvite':case 'resumeGroup':
+   return groupAction(a,v)
   case 'zoom':return modal(`<img alt="Question photo" src="${$('img',button).getAttribute('src')}">`)
   case 'append':navigate('edit');openQuestion(room.total);return render()
   case 'new':case 'question':case 'swatch':case 'photo':case 'background':case 'clearBg':case 'kind':case 'delete':
@@ -270,7 +277,7 @@ async function action(button){
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-go]')
  if(!button||button.disabled)return
- const waitForHost=room?.role==='host'&&/^(step|award|saveNight|timer|resetTimer|launch|draw|revealTeams|pauseDraw|adjust|plus|minus)(:|$)/.test(button.dataset.go)
+ const waitForHost=button.closest('.groupsPage, .roomDialog')||room?.role==='host'&&/^(step|award|saveNight|timer|resetTimer|launch|draw|revealTeams|pauseDraw|adjust|plus|minus)(:|$)/.test(button.dataset.go)
  if(waitForHost)button.disabled=true
  action(button).catch(report).finally(()=>{
   if(waitForHost&&button.isConnected)button.disabled=false
@@ -294,6 +301,15 @@ document.addEventListener('submit',async event=>{
  event.preventDefault()
  const form=event.target
  try{
+  if(form.id==='newFriends'){
+   const button=$('button',form)
+   if(button.disabled)return
+   button.disabled=true
+   try{
+    const group=await api('newGroup',{name:form.elements.name.value})
+    await chooseGroup(group.id)
+   }finally{button.disabled=false}
+  }
   if(form.id==='quick'){
    const code=form.elements.code.value.replace(/\s/g,'')
    if(!/^\d{6}$/.test(code))throw Error('Enter the six digits from the host.')
@@ -323,6 +339,7 @@ $('dialog').addEventListener('click',e=>{if(e.target===$('dialog'))closeModal()}
 const [route,param]=location.hash.slice(1).split('/')
 const groupKey=route==='group'?param:null
 async function boot(){
+ if(groupRoutes.includes(route))return openGroups()
  if(groupKey){
   try{return landing('create','',await api('club',{groupKey}))}
   catch(e){landing();return report(e)}

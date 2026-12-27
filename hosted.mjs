@@ -1,3 +1,5 @@
+import {accounts} from './accounts.mjs'
+import {blobDocuments} from './account-store.mjs'
 import {randomInt} from 'node:crypto'
 import {setTimeout as wait} from 'node:timers/promises'
 import {newRoom,join,act,who,project,secret,clubFrom,GameError,check} from './game.mjs'
@@ -10,15 +12,16 @@ const fresh={access,useCache:false}
 
 // Each room is one private, versioned document. Functions may run on separate
 // machines. Only an ETag-checked write can commit a change to an existing room.
-export function hostedApp(blob,namespace){
+export function hostedApp(blob,namespace,options){
  const roomPath=code=>namespace+'/rooms/'+code+'.json'
  const photoPath=id=>namespace+'/photos/'+id+'.jpg'
  const feeds=new Map()
  const limits=new Map()
  const queues=new Map()
+ const groups=accounts(blobDocuments(blob,namespace),async code=>(await read(code)).room,options)
 
  function rateLimit(request,op){
-  const limit={create:12,club:45,join:80,get:180,watch:180,upload:60}[op]
+  const limit={beginLogin:20,googleLogin:20,newGroup:12,acceptInvite:30,resetInvite:15,account:100,saveResult:30,create:12,club:45,join:80,get:180,watch:180,upload:60}[op]
   if(typeof limit!=='number')return
   const key=request.headers.get('x-vercel-forwarded-for')+'-'+op
   const minute=Math.floor(Date.now()/60000)
@@ -60,10 +63,12 @@ export function hostedApp(blob,namespace){
  async function invitation(key){
   check(typeof key==='string'&&/^\d{6}[a-f0-9]{48}$/.test(key),'Invalid host invitation.')
   const previous=await readForWrite(key.slice(0,6))
-  check(previous.room.status==='finished'&&previous.room.clubKey===key&&!previous.room.used,'This host invitation has expired.')
+  check(!previous.room.friendGroup&&previous.room.status==='finished'&&previous.room.clubKey===key&&!previous.room.used,'This host invitation has expired.')
   return previous
  }
- async function create(m){
+ async function create(m,req){
+  check(!(m.friendGroup&&m.groupKey))
+  const friend=m.friendGroup?await groups.prepare(req,m.friendGroup):null
   const previous=m.groupKey?await invitation(m.groupKey):null
   let code
   do{code=String(randomInt(100000,1000000))}
@@ -71,10 +76,12 @@ export function hostedApp(blob,namespace){
    if(e instanceof blob.BlobNotFoundError)return false
    throw e
   }))
-  const room=newRoom(code,m,previous&&clubFrom(previous.room))
+  const room=newRoom(code,m,friend?.club||(previous&&clubFrom(previous.room)))
+  if(friend){room.friendGroup=friend.club.id;room.hostAccount=friend.user}
   room.clubKey=code+secret()
   room.photos=[]
   await write(room)
+  await groups.register(room)
   if(previous){
    // Do not issue the new host token unless this request won the handoff.
    previous.room.used=true
@@ -156,7 +163,7 @@ export function hostedApp(blob,namespace){
   return new Response(stream,{headers:{...headers,'Content-Type':'application/x-ndjson'}})
  }
 
- async function mutate(m){
+ async function mutate(m,req){
   let uploaded
   for(let attempt=0;attempt<10;attempt++){
    // Another instance may have moved the client ahead of our local feed.
@@ -164,6 +171,7 @@ export function hostedApp(blob,namespace){
    const cached=feeds.get(m.code)?.current
    const current=!attempt&&cached?.committed&&m.version<=cached.room.version?cached:await readForWrite(m.code)
    const r=structuredClone(current.room)
+   await groups.guard(req,r,m.token)
    let result,remove=[]
    if(m.op==='join'){
     result={code:r.code,token:join(r,m.name)}
@@ -198,6 +206,9 @@ export function hostedApp(blob,namespace){
     await wait(randomInt(10,60)*(1+attempt))
     continue
    }
+   if(r.friendGroup&&r.status==='finished'){
+    await groups.record(r).catch(()=>console.error('Group history will sync when reopened'))
+   }
    if(remove.length)await blob.del(remove).catch(()=>console.error('Photo cleanup failed'))
    return result||project(r,who(r,m.token))
   }
@@ -205,9 +216,9 @@ export function hostedApp(blob,namespace){
  }
 
  // Serialize local writers so typing on multiple phones seldom needs a retry.
- async function queued(m){
+ async function queued(m,req){
   const previous=queues.get(m.code)||Promise.resolve()
-  const next=previous.catch(()=>{}).then(()=>mutate(m))
+  const next=previous.catch(()=>{}).then(()=>mutate(m,req))
   queues.set(m.code,next)
   try{return await next}
   finally{if(queues.get(m.code)===next)queues.delete(m.code)}
@@ -229,7 +240,13 @@ export function hostedApp(blob,namespace){
    const m=JSON.parse(raw)
    check(m&&typeof m.op==='string'&&m.op.length<32)
    rateLimit(request,m.op)
-   if(m.op==='create')return json(await create(m))
+   if(groups.handles(m.op)){
+    const {body,cookie}=await groups.dispatch(request,m)
+    const result=json(body)
+    if(cookie)result.headers.set('Set-Cookie',cookie)
+    return result
+   }
+   if(m.op==='create')return json(await create(m,request))
    if(m.op==='club'){
     const {room}=await invitation(m.groupKey)
     return json({name:room.clubName,nights:room.nights.length})
@@ -237,10 +254,11 @@ export function hostedApp(blob,namespace){
    check(typeof m.code==='string'&&/^\d{6}$/.test(m.code),'Enter a six-digit room code.')
    if(m.op==='watch'||m.op==='get'){
     const record=await read(m.code)
+    await groups.guard(request,record.room,m.token)
     if(m.op==='watch')return watch(record,m.token,request.signal)
     return json(project(record.room,who(record.room,m.token)))
    }
-   return json(await queued(m))
+   return json(await queued(m,request))
   }catch(e){
    if(e instanceof GameError)return json({error:e.message},400)
    if(e instanceof SyntaxError)return json({error:'Check the request and try again.'},400)

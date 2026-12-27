@@ -79,3 +79,102 @@ test('hosted rooms handle competing writes, live streams, photos and single-use 
  assert.equal((await call(b,'get',winners[0].value)).nights.length,1)
  await assert.rejects(call(a,'club',next))
 })
+
+test('verified sign-ins, membership, rotating hosts, four games and complimentary access',async()=>{
+ const store=storage()
+ const options={clientId:'test',ownerEmail:'owner@example.com',verify:async credential=>JSON.parse(credential)}
+ const app=hostedApp(store,'live',options)
+ const req=async(op,data,cookie='')=>{
+  const response=await app(new Request('https://example.org/api',{method:'POST',
+   headers:{'Content-Type':'application/json',cookie},body:JSON.stringify({op,...data})}))
+  const payload=await response.json()
+  if(!response.ok)throw Error(payload.error)
+  const next=response.headers.get('set-cookie')
+  if(next)assert.match(next,/Path=\/; HttpOnly; SameSite=Lax; Max-Age=\d+; Secure/)
+  return {payload,cookie:next?.split(';')[0]}
+ }
+ const guest=async(op,data)=>(await req(op,data)).payload
+ async function login(sub){
+  const init=await req('beginLogin')
+  const claims={sub,nonce:init.payload.nonce,email_verified:true,aud:'test',given_name:sub,email:sub+'@example.com'}
+  const sign=values=>req('googleLogin',{credential:JSON.stringify({...claims,...values})},init.cookie)
+  await assert.rejects(sign({email_verified:false}))
+  await assert.rejects(sign({aud:'other'}))
+  await assert.rejects(sign({nonce:'wrong'}))
+  const session=await sign()
+  await assert.rejects(sign())
+  return async(op,data={})=>(await req(op,data,session.cookie)).payload
+ }
+ const owner=await login('owner')
+ const friend=await login('friend')
+ const other=await login('other')
+ const first=await owner('newGroup',{name:'Friday'})
+ assert.equal(first.plan,'complimentary')
+ const second=await owner('newGroup',{name:'Second'})
+ assert.equal(second.plan,'trial')
+ const {id}=await friend('newGroup',{name:'Regulars',plan:'complimentary'})
+ const start={friendGroup:id,name:'Guest Host',title:'Test game'}
+ await assert.rejects(guest('create',start))
+ await assert.rejects(other('create',start))
+ await assert.rejects(other('myGroup',{id}))
+ const initial=await friend('myGroup',{id})
+ assert.equal(initial.plan,'trial')
+ const renewed=await friend('resetInvite',{id})
+ await assert.rejects(owner('acceptInvite',{invite:initial.invite}))
+ await owner('acceptInvite',{invite:renewed.invite})
+ await owner('acceptInvite',{invite:renewed.invite})
+ const member=await owner('myGroup',{id})
+ assert.equal(member.members,2)
+ assert.equal(member.invite,undefined)
+ await assert.rejects(owner('resetInvite',{id}))
+ const play=async(call,params)=>{
+  const host=await call('create',params)
+  const code=host.code
+  if(params.friendGroup){
+   const info=await call('myGroup',{id:params.friendGroup})
+   assert.equal(info.pending[0].mine,true)
+   assert.deepEqual(await call('resumeHost',{id:params.friendGroup,code}),host)
+   await assert.rejects(guest('get',host))
+   await assert.rejects(other('get',host))
+   await assert.rejects(other('resumeHost',{id:params.friendGroup,code}))
+  }
+  const player=await guest('join',{name:'Lee',code})
+  await guest('join',{name:'Sam',code})
+  const view=await guest('get',player)
+  assert.doesNotMatch(JSON.stringify(view),/hostAccount|@example|friendGroup/)
+  if(params.name!=='Earlier host')assert(!view.people.includes('Earlier host'))
+  if(params.friendGroup)assert.equal(view.nights,undefined)
+  await call('putQuestion',{...host,i:0,question:{round:'Test',t:'Q',a:'A',p:1,swatch:0}})
+  for(const op of ['draw','revealTeams','launch'])await call(op,host)
+  const saved=await call('finish',{...host,index:0,phase:0,i:0})
+  if(params.friendGroup)assert.equal(saved.clubKey,undefined)
+  return host
+ }
+ for(let n=1;n<=4;n++){
+  const call=n%2?friend:owner
+  await play(call,{...start,name:n===1?'Earlier host':start.name})
+  const detail=await owner('myGroup',{id})
+  assert.equal(detail.played,n)
+  assert.equal(detail.nights.length,n)
+  assert.equal(detail.pending.length,0)
+  assert.equal(detail.trial.used,Math.min(3,n))
+  assert.equal(detail.trial.complete,n>=3)
+  assert.equal(detail.unlocked,true)
+ }
+ const guestGame=await play(guest,{name:'Ari',title:'One-off',club:'Friends'})
+ await assert.rejects(owner('saveResult',{id,...guestGame,token:'tv'}))
+ for(let i=0;i<2;i++){
+  const g=await owner('saveResult',{id,...guestGame})
+  assert.equal(g.played,5)
+  assert.equal(g.people.filter(n=>n==='Sam').length,1)
+ }
+ const myGroup=await owner('myGroup',{id:first.id})
+ await friend('acceptInvite',{invite:myGroup.invite})
+ await play(friend,{...start,friendGroup:first.id})
+ const again=await login('owner')
+ assert.equal((await again('myGroup',{id:first.id})).plan,'complimentary')
+ assert.equal((await again('account')).groups.length,3)
+ await again('signOut')
+ assert.equal((await again('account')).account,null)
+ await assert.rejects(again('myGroup',{id}))
+})

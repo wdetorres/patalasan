@@ -282,16 +282,17 @@ export function project(r,user){
   state.questions=r.questions
   state.claimed=Object.values(r.tokens)
  }
- if(role==='tv'){
+ if(role==='tv'||(r.friendGroup&&!host)){
   const visible=new Set([...r.roster,r.host])
   state.people=r.people.map((name,i)=>visible.has(i)?name:null)
   state.avatars=Object.fromEntries(Object.entries(r.avatars).filter(([id])=>visible.has(Number(id))))
  }
  if(r.draw)state.draw={...r.draw,elapsed:elapsed(r.draw,now)}
- if(host||role==='player')state.nights=r.nights
+ if(host||(role==='player'&&!r.friendGroup))state.nights=r.nights
+ if(host&&r.friendGroup)state.friendGroup=r.friendGroup
  if(r.status==='finished'){
   state.result=r.nights[0]
-  if(host)state.clubKey=r.clubKey
+  if(host&&!r.friendGroup)state.clubKey=r.clubKey
  }
  if(r.status==='playing'){
   const {a,...clue}=r.questions[r.index]
