@@ -63,6 +63,7 @@ function results(){
  <div class="victory" ${boardStyle(winner.i,winner.look)}>${teamFace(winner.i,winner.look)}
  <div><span>${ico('trophy',18)} ${winner.score===order[1].score?'Won by tiebreaker':'Winner'} · ${pts(winner.score)}</span><h2>${esc(winner.name)}</h2><p>${members(winner.ids)}</p></div></div>
  ${order.slice(1).map(g=>`<div class="snapshot">${teamFace(g.i,g.look)}<span><b>${esc(g.name)}</b><small>${members(g.ids)}</small></span><strong>${pts(g.score)}</strong></div>`).join('')}
+ ${room.groupResult?'<div id="resultGroup" aria-live="polite"></div>':''}
  ${room.role==='host'?`<div class="nextHost">${room.friendGroup?`<a class="groupHost" href="${friendLink(room.friendGroup)}">View group ${ico('right')}</a>`:`<a class="groupHost" href="#save/${room.code}">Save to a group</a>${btn('handoff',ico('link')+' Next host','','light')}`}${btn('view:history','Past games','','light')}</div>`:''}
  </div>`
 }

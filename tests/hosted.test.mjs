@@ -96,7 +96,7 @@ function accountFixture(){
   return {payload,cookie:next?.split(';')[0]}
  }
  const guest=async(op,data)=>(await req(op,data)).payload
- async function login(sub,given_name=sub){
+ async function login(sub,given_name=sub,extraCookie=''){
   const init=await req('beginLogin')
   const claims={sub,nonce:init.payload.nonce,email_verified:true,aud:'test',given_name,email:sub+'@example.com'}
   const sign=values=>req('googleLogin',{credential:JSON.stringify({...claims,...values})},init.cookie)
@@ -105,9 +105,9 @@ function accountFixture(){
   await assert.rejects(sign({nonce:'wrong'}))
   const session=await sign()
   await assert.rejects(sign())
-  return async(op,data={})=>(await req(op,data,session.cookie)).payload
+  return async(op,data={})=>(await req(op,data,session.cookie+extraCookie)).payload
  }
- return {guest,login,docs:blobDocuments(store,'live')}
+ return {guest,login,store,req,docs:blobDocuments(store,'live')}
 }
 
 test('short invitations coexist with older links until the owner replaces them',async()=>{
@@ -271,4 +271,223 @@ test('verified sign-ins, membership, rotating hosts, four games and complimentar
  await again('signOut')
  assert.equal((await again('account')).account,null)
  await assert.rejects(again('myGroup',{id}))
+})
+
+async function startNight(host,id,title='Friday'){
+ const room=await host('create',{friendGroup:id,title,name:'Host'})
+ const call=(op,data={})=>host(op,{...room,...data})
+ await call('putQuestion',{i:0,question:{round:'Round',t:'Q',a:'A',swatch:0,p:2}})
+ const join=(player,name)=>player('join',{code:room.code,name})
+ const finish=async()=>{
+  for(const op of ['draw','revealTeams','launch'])await call(op)
+  return call('finish',{index:0,phase:0,i:0})
+ }
+ return {room,call,join,finish}
+}
+const seatOf=(night,name)=>night.groups.flatMap(g=>g.ids.filter((_,i)=>g.names?.[i]===name))[0]
+
+test('returning members keep one player number through nickname changes and concurrent games',async()=>{
+ const {login,guest}=accountFixture()
+ const host=await login('host'),member=await login('member')
+ const {id}=await host('newGroup',{name:'Friday'})
+ await member('acceptInvite',{invite:(await host('myGroup',{id})).invite})
+ const a=await startNight(host,id,'First'),b=await startNight(host,id,'Other')
+ const ky=await a.join(member,'Ky')
+ await assert.rejects(a.join(member,'Kylie'))
+ await assert.rejects(a.join(host,'Playing host'))
+ await a.join(guest,'Guest')
+ const live=await guest('get',ky)
+ assert.doesNotMatch(JSON.stringify(live),/playerAccounts|hostAccount|friendGroup|linked|member|@example/)
+ await a.call('release',{i:live.me})
+ await assert.rejects(a.join(guest,'Ky'))
+ await a.join(member,'Ky')
+ await b.join(member,'Kylie')
+ await b.join(guest,'Guest')
+ await Promise.all([a.finish(),b.finish()])
+ const info=await member('myGroup',{id})
+ assert.equal(info.nights.length,2)
+ assert.equal(info.linked.length,1)
+ assert.equal(seatOf(info.nights.find(n=>n.title==='First'),'Ky'),info.playerId)
+ assert.equal(seatOf(info.nights.find(n=>n.title==='Other'),'Kylie'),info.playerId)
+ const c=await startNight(host,id)
+ const signed=await c.join(member,'Another name')
+ assert.equal((await member('get',signed)).me,info.playerId)
+ await c.join(guest,'Ky')
+ await c.finish()
+ const after=await member('afterGame',signed)
+ assert(after.member&&after.mine&&after.linked)
+ const third=(await member('myGroup',{id})).nights.find(n=>n.title==='Friday')
+ assert.notEqual(seatOf(third,'Ky'),info.playerId)
+ await assert.rejects(member('claimGame',{id,night:third.key,player:seatOf(third,'Ky')}),/already have/)
+})
+
+test('post-game membership requires a finished player seat, sign-in and owner approval',async()=>{
+ const {login,guest}=accountFixture()
+ const owner=await login('host'),applicant=await login('applicant'),other=await login('other')
+ const {id}=await owner('newGroup',{name:'Friday'})
+ const {join,finish,room}=await startNight(owner,id)
+ const ky=await join(guest,'Ky')
+ const otherSeat=await join(other,'Other')
+ await assert.rejects(applicant('requestGroup',ky))
+ await finish()
+ for(const token of [undefined,'tv',room.token,'invalid'])await assert.rejects(applicant('requestGroup',{code:room.code,token}))
+ await assert.rejects(guest('requestGroup',ky))
+ const status=await guest('afterGame',ky)
+ assert(!status.member&&!status.id&&!status.linked)
+ const request=await applicant('requestGroup',{...ky,id:'other',player:99})
+ assert(request.pending&&!request.id)
+ await applicant('requestGroup',ky)
+ assert.equal((await applicant('account')).groups.length,0)
+ await assert.rejects(applicant('myGroup',{id}))
+ const pending=await owner('myGroup',{id})
+ assert.equal(pending.members,1)
+ assert.equal(pending.requests.length,1)
+ const [review]=pending.requests
+ assert.equal(review.nickname,'Ky')
+ assert.equal(review.join,true)
+ assert(!review.user&&!review.id)
+ await assert.rejects(applicant('reviewRequest',{id,key:review.key,approve:true}))
+ await owner('reviewRequest',{id,key:review.key,approve:true})
+ await assert.rejects(owner('reviewRequest',{id,key:review.key,approve:true}))
+ assert.equal((await applicant('account')).groups[0].id,id)
+ const g=await applicant('myGroup',{id})
+ assert.equal(g.members,2)
+ assert.equal(seatOf(g.nights[0],'Ky'),g.playerId)
+ assert.equal(g.requests,undefined)
+ assert.equal((await applicant('afterGame',ky)).mine,true)
+ await assert.rejects(other('requestGroup',ky))
+ await other('requestGroup',otherSeat)
+ const [decline]=(await owner('myGroup',{id})).requests
+ await owner('reviewRequest',{id,key:decline.key,approve:false})
+ await assert.rejects(other('myGroup',{id}))
+ assert.equal((await other('account')).groups.length,0)
+ assert.equal((await owner('myGroup',{id})).requests.length,0)
+})
+
+test('claims only move the chosen guest result, including legacy games, with conflict checks',async()=>{
+ const {login,guest,docs}=accountFixture()
+ const owner=await login('host'),member=await login('member'),other=await login('other')
+ const {id}=await owner('newGroup',{name:'Friday'})
+ const {invite}=await owner('myGroup',{id})
+ for(const who of [member,other])await who('acceptInvite',{invite})
+ for(const title of ['Earlier','Later']){
+  const game=await startNight(owner,id,title)
+  await game.join(guest,'Jay')
+  await game.join(guest,'Lee')
+  await game.finish()
+ }
+ await docs.update('groups/'+id,g=>{
+  const n=g.nights.find(n=>n.title==='Earlier')
+  delete n.key
+  for(const team of n.groups)delete team.names
+  return g
+ })
+ const g=await member('myGroup',{id})
+ const earlier=g.nights.find(n=>n.title==='Earlier')
+ const claim={id,night:earlier.date,player:g.people.indexOf('Jay')}
+ await assert.rejects(member('claimGame',{...claim,player:earlier.hostId}))
+ await assert.rejects(guest('claimGame',claim))
+ await member('claimGame',claim)
+ await other('claimGame',claim)
+ const requests=(await owner('myGroup',{id})).requests
+ assert.equal(requests.length,2)
+ assert(!requests[0].join)
+ await assert.rejects(other('reviewRequest',{id,key:requests[0].key,approve:true}))
+ const approvals=await Promise.allSettled(requests.map(r=>owner('reviewRequest',{id,key:r.key,approve:true})))
+ assert.equal(approvals.filter(x=>x.status==='fulfilled').length,1)
+ const result=await owner('myGroup',{id})
+ assert.equal(result.requests.length,0)
+ assert.equal(result.linked.length,1)
+ const updated=result.nights.find(n=>n.title==='Earlier')
+ assert.equal(seatOf(updated,'Jay'),result.linked[0])
+ assert.equal(seatOf(result.nights.find(n=>n.title==='Later'),'Jay'),claim.player)
+ assert.equal(updated.winner,earlier.winner)
+ assert.deepEqual(updated.groups.map(t=>t.score),earlier.groups.map(t=>t.score))
+ await assert.rejects(member('claimGame',claim))
+ assert((await owner('claimGame',{...claim,player:g.people.indexOf('Lee')})).linked)
+})
+
+test('a failed profile lookup never blocks entering a game by room code',async()=>{
+ const {login,store}=accountFixture()
+ const owner=await login('owner'),member=await login('player')
+ const {id}=await owner('newGroup',{name:'Friday'})
+ await member('acceptInvite',{invite:(await owner('myGroup',{id})).invite})
+ const game=await startNight(owner,id)
+ const get=store.get
+ store.get=async(key,opts)=>{
+  if(key.includes('/accounts/'))throw Error('Unavailable')
+  return get(key,opts)
+ }
+ const session=await game.join(member,'Jo')
+ const view=await member('get',session)
+ assert.equal(view.people[view.me],'Jo')
+ assert.equal(view.role,'player')
+ assert.equal(view.nights,undefined)
+})
+
+test('invite guests can return to play, never see private data, and upgrade their own seat',async()=>{
+ const {guest,login,req}=accountFixture()
+ const owner=await login('owner'),stranger=await login('stranger')
+ const {id}=await owner('newGroup',{name:'Friday'})
+ const {invite}=await owner('myGroup',{id})
+ assert.deepEqual(await guest('inviteInfo',{invite}),{name:'Friday'})
+ const {cookie}=await req('joinAsGuest',{invite,name:'Jay'})
+ const visitor=async(op,data={})=>(await req(op,data,cookie)).payload
+ await visitor('joinAsGuest',{invite,name:'Another'})
+ assert.equal((await owner('groupMembers',{id})).members.length,2)
+ const info=await visitor('account')
+ assert.equal(info.account,null)
+ assert.deepEqual(info.visits,[{id,name:'Friday'}])
+ await assert.rejects(guest('guestGroup',{id}))
+ await assert.rejects(stranger('upgradeGuest',{id}))
+ await assert.rejects(visitor('create',{friendGroup:id,name:'Jay',title:'No'}))
+ for(const op of ['myGroup','groupMembers','claimGame','upgradeGuest','resetInvite','reviewRequest'])await assert.rejects(visitor(op,{id}))
+ await owner('resetInvite',{id})
+ for(const op of ['inviteInfo','joinAsGuest'])await assert.rejects(guest(op,{invite,name:'Other'}),/expired/)
+ const first=await startNight(owner,id)
+ const view=await visitor('guestGroup',{id})
+ assert.deepEqual(view,{id,name:'Friday',nickname:'Jay',pending:[{code:first.room.code,title:'Friday'}]})
+ const seat=await first.join(visitor,'Nickname')
+ await first.join(guest,'Jay')
+ await first.finish()
+ assert((await visitor('afterGame',seat)).mine)
+ assert.deepEqual((await visitor('guestGroup',{id})).pending,[])
+ const second=await startNight(owner,id,'During upgrade')
+ await second.join(visitor,'Jay')
+ await second.join(guest,'Pat')
+ const upgrade=await login('jay','Jade','; '+cookie)
+ await upgrade('upgradeGuest',{id})
+ await assert.rejects(visitor('guestGroup',{id}))
+ await assert.rejects(upgrade('upgradeGuest',{id}))
+ await second.finish()
+ const group=await upgrade('myGroup',{id})
+ assert.equal(group.members,2)
+ assert.equal(group.people[group.playerId],'Jade')
+ assert.equal(seatOf(group.nights.find(n=>n.title==='Friday'),'Nickname'),group.playerId)
+ assert.notEqual(seatOf(group.nights.find(n=>n.title==='Friday'),'Jay'),group.playerId)
+ assert.equal(seatOf(group.nights.find(n=>n.title==='During upgrade'),'Jay'),group.playerId)
+ assert.doesNotMatch(JSON.stringify(group),/pass|previousGuest|playerAccounts|@example/)
+ assert.equal((await upgrade('account')).visits.length,0)
+})
+
+test('linking a guest browser to an existing member keeps one place on the leaderboard',async()=>{
+ const {login,req,guest}=accountFixture()
+ const owner=await login('owner'),member=await login('member')
+ const {id}=await owner('newGroup',{name:'Friday'})
+ const {invite}=await owner('myGroup',{id})
+ await member('acceptInvite',{invite})
+ const {cookie}=await req('joinAsGuest',{invite,name:'J'})
+ const visitor=async(op,data)=>(await req(op,data,cookie)).payload
+ for(const [player,name] of [[member,'Member'],[visitor,'J']]){
+  const game=await startNight(owner,id,name)
+  await game.join(player,name)
+  await game.join(guest,'Other')
+  await game.finish()
+ }
+ const browser=await login('member','Member','; '+cookie)
+ await browser('upgradeGuest',{id})
+ const info=await browser('myGroup',{id})
+ assert.equal(info.members,2)
+ assert.equal(info.linked.length,1)
+ for(const night of info.nights)assert.equal(seatOf(night,night.title),info.playerId)
 })

@@ -61,7 +61,7 @@ export function createApp(file=':memory:',options={}){
  }
  const requests=new Map()
  function limit(req,op){
-  if(!['create','join','watch','club'].includes(op))return
+  if(!['create','join','watch','club','inviteInfo','joinAsGuest','guestGroup','upgradeGuest','afterGame','requestGroup','claimGame','reviewRequest'].includes(op))return
   const key=req.socket.remoteAddress+'-'+op
   const bucket=requests.get(key)
   if(!bucket||Date.now()>bucket.until)requests.set(key,{n:1,until:Date.now()+60000})
@@ -104,13 +104,16 @@ export function createApp(file=':memory:',options={}){
   const row=read(m.code)
   check(row,'Room not found. Check the code.')
   const r=JSON.parse(row)
+  if(m.op==='join'){
+   const member=await groups.player(authReq,r)
+   // Re-read after the asynchronous account lookup before mutating SQLite.
+   const live=JSON.parse(read(m.code))
+   const token=join(live,m.name,member)
+   persist(live)
+   return reply({code:live.code,token})
+  }
   await groups.guard(authReq,r,m.token)
   if(m.op==='watch')return watch(r,m.token,res)
-  if(m.op==='join'){
-   const token=join(r,m.name)
-   persist(r)
-   return reply({code:r.code,token})
-  }
   const user=who(r,m.token)
   if(m.op==='get')return reply(project(r,user))
   if(m.op==='upload'){

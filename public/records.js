@@ -31,13 +31,14 @@ function records(){
  ${nightsView?`<div class="nightRow recordLabels"><span>Game</span><span>Host</span><span>Winner</span><span>Score</span></div>
  ${nights.map((night,i)=>{
     const g=night.groups[night.winner]
-    return btn('night:'+i,`<span>Game ${num(night.n)}<small>${new Date(night.date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</small></span><span>${esc(night.host)}</span><span>${teamFace(night.winner,g.look)}<span>${esc(g.name)}<small>${members(g.ids)}</small></span></span><span>${pts(g.score)}</span>${ico('next',16)}`,'','nightRow')
+    return btn('night:'+i,`<span>Game ${num(night.n)}<small>${new Date(night.date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</small></span><span>${esc(night.host)}</span><span>${teamFace(night.winner,g.look)}<span>${esc(g.name)}<small>${nightNames(g)}</small></span></span><span>${pts(g.score)}</span>${ico('next',16)}`,'','nightRow')
  }).join('')}`:
  `<p>${lineups?'The exact same people share a record, even if they change their team name.':'A team win counts once for each player. Hosting a game doesn’t count as playing.'}</p>
+ ${!lineups?claimTools():''}
  <div class="statsRow recordLabels"><span>${lineups?'Lineup':'Player'}</span><span>Wins</span><span>Played</span><span>Win rate</span></div>
  ${rows.map((s,i)=>{
    const place=rows.findIndex(r=>r.wins===s.wins&&(!s.wins||r.played===s.played))+1
-   return `<div class="statsRow"><span><small>${place}</small>${lineups?teamFace(s.icon,s.look):puck(s.ids[0])}<b>${members(s.ids)}${lineups?`<small>Last played as ${esc(s.name)}</small>`:''}</b></span><strong>${s.wins}</strong><span>${s.played}</span><span>${Math.round(100*s.wins/s.played)}%</span></div>`
+   return `<div class="statsRow"><span><small>${place}</small>${lineups?teamFace(s.icon,s.look):puck(s.ids[0])}<b>${members(s.ids)}${lineups?`<small>Last played as ${esc(s.name)}</small>`:playerTag(s.ids[0])}</b></span><strong>${s.wins}</strong><span>${s.played}</span><span>${Math.round(100*s.wins/s.played)}%</span></div>`
  }).join('')}`}
  </div>`
 }
@@ -45,7 +46,7 @@ function pastGame(i){
  const night=nights[i]
  const rows=night.groups.map((g,j)=>({...g,i:j})).sort((a,b)=>b.score-a.score||Number(b.i===night.winner)-Number(a.i===night.winner))
  modal(`<div class="roomDialog"><h2>${esc(night.title)}</h2><p>${new Date(night.date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})} · Hosted by ${esc(night.host)}</p>
- ${rows.map(g=>`<div class="snapshot">${teamFace(g.i,g.look)}<span><b>${esc(g.name)}</b><small>${members(g.ids)}</small></span>${g.i===night.winner?ico('trophy',18):''}<strong>${g.score}</strong></div>`).join('')}
+ ${rows.map(g=>`<div class="snapshot">${teamFace(g.i,g.look)}<span><b>${esc(g.name)}</b><small>${nightNames(g)}</small></span>${g.i===night.winner?ico('trophy',18):''}<strong>${g.score}</strong></div>`).join('')}
  ${rows[0].score===rows[1].score?'<p>Won by tiebreaker</p>':''}
  <div class="dialogActions">${btn('done','Close','','light')}</div></div>`)
 }

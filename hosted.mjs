@@ -21,7 +21,7 @@ export function hostedApp(blob,namespace,options){
  const groups=accounts(blobDocuments(blob,namespace),async code=>(await read(code)).room,options)
 
  function rateLimit(request,op){
-  const limit={beginLogin:20,googleLogin:20,newGroup:12,acceptInvite:30,resetInvite:15,setGroupArt:20,groupMembers:60,account:100,saveResult:30,create:12,club:45,join:80,get:180,watch:180,upload:60}[op]
+  const limit={beginLogin:20,googleLogin:20,newGroup:12,playerName:90,inviteInfo:60,joinAsGuest:24,guestGroup:60,upgradeGuest:24,acceptInvite:30,resetInvite:15,setGroupArt:20,groupMembers:60,afterGame:90,requestGroup:30,claimGame:60,reviewRequest:60,account:100,saveResult:30,create:12,club:45,join:80,get:180,watch:180,upload:60}[op]
   if(typeof limit!=='number')return
   const key=request.headers.get('x-vercel-forwarded-for')+'-'+op
   const minute=Math.floor(Date.now()/60000)
@@ -174,7 +174,7 @@ export function hostedApp(blob,namespace,options){
    await groups.guard(req,r,m.token)
    let result,remove=[]
    if(m.op==='join'){
-    result={code:r.code,token:join(r,m.name)}
+    result={code:r.code,token:join(r,m.name,await groups.player(req,r))}
    }else{
     const user=who(r,m.token)
     if(m.op==='upload'){

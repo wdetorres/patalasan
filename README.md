@@ -20,7 +20,13 @@ New invites use a 22-character code after the #. Link previews show the same pat
 
 The group owner can choose **Edit cover** or tap the avatar to pick a mascot or a photo. Drag to position a photo, adjust the zoom and save. Only the cropped image is uploaded. Group pictures are shared with signed-in members and stay separate from game photos. Choose **Use original cover** or a mascot and save to replace an uploaded picture.
 
-Any member can host from the group page. The original host can resume an open group game on another device by signing in. Saving the final scores adds the result to **Past games**. Player and lineup statistics still use the nicknames people play under. Keep those consistent. A room code does not grant access to earlier group results.
+An invite lets a friend enter a nickname and choose **Join as guest**. The guest appears in Members and can return to open games through **My groups** in that browser. Guest access uses a separate HTTP-only cookie that lasts up to 180 days. Clearing cookies or changing browsers loses that access. To keep scores across devices, sign in from the guest group page and choose **Link my account**. Private history, group pictures and hosting require full membership.
+
+Choose **Join game** on the group page to enter with your saved name. Direct room links prefill a signed-in player's name and allow edits. Each member and invited guest has a unique ID. The leaderboard uses the group profile name, and each scorecard shows the nickname used that night. Unlinked room guests and manually added players still share a guest record when they use the same nickname.
+
+A room code lets anyone play without signing in. After a group game, a player can sign in and ask to join from final scores. The owner can approve or decline requests on the group page or under **Members**. Approval adds the member and links the game they just played. Under **Players**, members can claim a past guest result one game at a time. The owner reviews claims and can confirm their own directly.
+
+Signed-in members can host from the group page. The original host can resume an open group game on another device by signing in. Saving the final scores adds the result to **Past games**.
 
 After hosting a one-off, choose **Save to a group** to add just that result. All groups have free access to hosting, history and customization. There is no billing or game limit in the app. The server still counts the first three distinct finished games for each group. Drafts and repeated saves do not count. This counter and the complimentary flag are internal and have no effect on access.
 
@@ -71,7 +77,7 @@ LAN mode listens on all IPv4 interfaces over plain HTTP. Use a trusted private n
 
 SQLite lives in `data/trivia.sqlite` by default. Set `DATA_DIR` to choose another directory and `PORT` to change the port. Use one server per data directory. Stop the server before copying the data directory for a backup. Keep the database and all private host links out of Git.
 
-A room stores the current game, including photos, answers and suggestions, until the game is saved. Saving keeps rosters, avatars, team designs, results and the host. It clears the question deck, images and board contents from the active game. Abandoned games remain in storage. The hosted app uses unguessable links to serve photos. Keep room codes and photo links within the group. Anyone with a room code can watch or join while registration is open. Browsers store device tokens in local storage. Names identify returning friends on the honor system. Use this with people you trust.
+A room stores the current game, including photos, answers and suggestions, until the game is saved. Saving keeps rosters, avatars, team designs, results and the host. It clears the question deck, images and board contents from the active game. Abandoned games remain in storage. The hosted app uses unguessable links to serve photos. Keep room codes and photo links within the group. Anyone with a room code can watch or join while registration is open. Browsers store device tokens in local storage. One-off games identify returning friends by nickname. Use this with people you trust.
 
 ## Development
 

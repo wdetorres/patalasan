@@ -158,3 +158,59 @@
 @media(max-width:370px){
  .groupFaces{grid-template-columns:repeat(3,1fr);max-width:188px;margin-inline:auto}
 }
+
+/* Group game results and player records */
+#resultGroup:not(:empty){margin:26px 0;text-align:center;overflow-wrap:anywhere}
+#resultGroup p,.claimTools small,.pickRow small,.statsRow .playerTag{display:block;color:var(--muted);font-size:14px;line-height:1.4;font-weight:530}
+#resultGroup p{margin:10px 0}
+#resultGroup .groupHost{padding-block:12px;line-height:1.2}
+.accountIntro h1,.playerDialog,.accountIntro p{overflow-wrap:anywhere}
+.claimTools{display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px;margin:-8px 0 10px}
+.claimTools button,.reviewLink,.memberReview{min-height:44px;color:var(--accent);font-size:15px;gap:8px}
+.reviewLink{margin-top:18px}
+.memberReview{margin-top:10px;width:100%}
+.reviewLink:hover,.memberReview:hover,.pickRow:hover{color:#182daf}
+.playerDialog h2{padding-right:38px}
+.pickRow,.requestRow{border-top:1px solid var(--line);padding:16px 0}
+.pickRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-size:17px;font-weight:660;line-height:1.35}
+.pickRow span{flex:1;min-width:0}
+.pickRow small,.statsRow .playerTag{margin-top:3px}
+.requestRow:last-child{padding-bottom:0}
+.requestRow b{font-size:18px}
+.playerDialog .dialogActions{margin-top:14px;display:flex;gap:10px}
+.playerDialog .dialogActions button{flex:1;min-height:44px;height:auto;line-height:1.2;padding:10px;border-radius:28px}
+.playerDialog .primary,.accountIntro .primary{background:var(--accent);color:white}
+@media(max-width:600px){
+ .statsRow .playerTag{font-size:12px}
+ .playerDialog h2{font-size:24px}
+}
+
+.inviteIntro{margin-top:clamp(20px,6vh,62px)}
+.inviteIntro .gather{margin-bottom:24px}
+.inviteIntro .gather svg{width:62px}
+.inviteIntro .gather svg:nth-child(2){width:80px}
+#guestInvite,.inviteSignIn{max-width:360px;margin:24px auto 0}
+#guestInvite{text-align:left;font-weight:650}
+#guestInvite input{display:block;width:100%;padding:12px 15px;margin:8px 0 14px;font-size:16px;font-weight:450}
+#guestInvite .groupHost{width:100%;transform:none}
+.inviteSignIn{border-top:1px solid var(--line);text-align:center;padding-top:10px}
+.inviteSignIn p,.guestLobby p{font-size:16px;color:var(--muted);line-height:1.45}
+.inviteSignIn #googleButton{margin:14px auto 0}
+.guestLobby{margin-top:20px}
+.guestHeading,.guestGames>div:first-child{display:flex;align-items:center;gap:15px}
+.guestHeading{margin:30px 0 36px;overflow-wrap:anywhere}
+.guestHeading svg{width:68px;height:auto}
+.guestHeading p{margin-top:8px}
+.guestGames{border-top:1px solid var(--line);padding:22px 0}
+.guestGames>div:first-child{justify-content:space-between}
+.guestGames button{flex:none}
+.guestGames h2{font-size:20px}
+.guestGames p{margin-top:12px}
+.guestLobby .inviteSignIn{border:0;margin-top:4px}
+.guestLobby .primary{margin-top:12px}
+.visits{text-align:left}
+@media(max-width:480px){
+ .guestHeading svg{width:52px}
+ .guestGames h2{font-size:18px}
+ .guestGames .groupHost{font-size:15px;padding-inline:16px}
+}

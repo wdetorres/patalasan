@@ -146,6 +146,10 @@ function connect(path,code,token){
  history.replaceState(null,'',url(path+'/'+code))
  watch()
 }
+// A nickname is editable for this room. Group statistics use the account ID.
+function roomName(value){
+ return (value||'').trim().slice(0,14).replace(/[\uD800-\uDBFF]$/,'')
+}
 function landing(mode='join',code='',club=null){
  const host=mode==='create', display=mode==='tv'
  window.scrollTo(0,0)
@@ -169,6 +173,16 @@ function landing(mode='join',code='',club=null){
  </form>
  ${club?'':recentRoom()}
  </section></div>`
+ const field=$('#entry [name=name]')
+ if(!field)return
+ if(accountView?.account)field.value=roomName(accountView.account.name)
+ else{
+  let edited=false
+  field.addEventListener('input',()=>{edited=true},{once:true})
+  api('playerName').then(({name})=>{
+   if(field.isConnected&&!edited&&!field.value)field.value=roomName(name)
+  }).catch(()=>{})
+ }
 }
 async function enter(form){
  if(initializing)return
@@ -230,6 +244,7 @@ function render(){
  root.dataset.question=room.index
  prepareDraw()
  root.innerHTML=room.role==='host'?hostView():room.role==='tv'?tv():participant()
+ if($('#resultGroup'))groupResult($('#resultGroup'))
  if($('#suggest'))$('#suggest input').value=note
  mountDraw()
  fitSlide()
@@ -256,8 +271,11 @@ async function action(button){
    historyTab=v
    if(!room&&friendGroup){$('.groupRecords').innerHTML=records();return}
    return render()
+  case 'retryResult':case 'requestGroup':case 'claimGames':case 'claimNight':case 'pickSeat':
+  case 'sendClaim':case 'review':case 'approve':case 'decline':return playerAction(a,v)
   case 'groupMembers':return showMembers()
   case 'groupArt':return editGroupArt(v)
+  case 'joinPending':case 'refreshGuest':case 'upgradeGuest':
   case 'logout':case 'acceptFriends':case 'saveGroup':case 'friendInvite':case 'replaceInvite':case 'resumeGroup':
    return groupAction(a,v)
   case 'zoom':return modal(`<img alt="Question photo" src="${$('img',button).getAttribute('src')}">`)
@@ -307,6 +325,15 @@ document.addEventListener('submit',async event=>{
  event.preventDefault()
  const form=event.target
  try{
+  if(form.id==='guestInvite'){
+   const button=$('button',form)
+   if(button.disabled)return
+   button.disabled=true
+   try{
+    const g=await api('joinAsGuest',{invite:param,name:form.elements.nickname.value})
+    location.replace('#visit/'+g.id)
+   }finally{button.disabled=false}
+  }
   if(form.id==='newFriends'){
    const button=$('button',form)
    if(button.disabled)return

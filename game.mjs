@@ -16,7 +16,7 @@ function integer(value,min,max){
 }
 function identify(room,value){
  const name=text(value,14)
- let id=room.people.findIndex(n=>n.toLowerCase()===name.toLowerCase())
+ let id=room.people.findIndex((n,i)=>!room.linked?.includes(i)&&n.toLowerCase()===name.toLowerCase())
  if(id<0)id=room.people.push(name)-1
  return id
 }
@@ -28,6 +28,7 @@ export function newRoom(code,req,club){
   roster:[],tokens:{},count:2,auto:true,avoid:false,mode:'draw',groups:null,draw:null,
   questions:[],status:'lobby',index:0,phase:0,version:0
  }
+ if(club?.members)room.linked=club.members.flatMap(m=>m.playerId==null?[]:[m.playerId])
  room.host=identify(room,req.name)
  return room
 }
@@ -38,9 +39,20 @@ function resetTeams(r){
  if(r.auto)r.count=Math.ceil(r.roster.length/2)
  r.count=Math.max(2,Math.min(4,r.count,r.roster.length))
 }
-function addPlayer(r,name){
- const id=identify(r,name)
- check(id!==r.host,'The host sits out. Choose a player name.')
+function sameName(r,id,name){
+ return r.people[id].toLowerCase()===name.toLowerCase()
+}
+function addPlayer(r,name,member){
+ name=text(name,14)
+ check(!sameName(r,r.host,name)&&(!member||member.id!==r.hostAccount),'The host sits out. Choose a player name.')
+ let id=r.roster.find(i=>sameName(r,i,name))
+ if(id!=null){
+  check(!r.playerAccounts?.[id]||r.playerAccounts[id]===member?.id||r.playerAccounts[id]===member?.previousGuest,'That seat belongs to another player.')
+ }else if(member){
+  // Reuse the member's number from this room's snapshot for team draws.
+  id=r.linked?.includes(member.playerId)?member.playerId:r.people.length
+  r.people[id]=name
+ }else id=identify(r,name)
  if(!r.roster.includes(id)){
   check(r.status==='lobby'&&!r.groups,'The teams are set. Ask the host to reopen the lobby.')
   check(r.roster.length<12,'This room already has 12 players.')
@@ -49,10 +61,15 @@ function addPlayer(r,name){
  }
  return id
 }
-export function join(r,name){
+export function join(r,name,member){
  check(r.status!=='finished','This game has ended.')
- const id=addPlayer(r,name)
+ const id=addPlayer(r,name,member)
  check(!Object.values(r.tokens).includes(id),'That name is in use. Resume on your device or ask the host to reconnect you.')
+ if(member){
+  r.playerAccounts??={}
+  check(!r.roster.some(i=>i!==id&&r.playerAccounts[i]&&(r.playerAccounts[i]===member.id||r.playerAccounts[i]===member.previousGuest)),'You already have a seat in this game.')
+  r.playerAccounts[id]=member.id
+ }
  const token=secret()
  r.tokens[token]=id
  return token
@@ -100,6 +117,7 @@ function finish(r,winner){
  const groups=r.groups.map(({name,score,look,ids})=>({name,score,look,ids}))
  const date=new Date().toISOString()
  r.nights.unshift({n:r.nights.length+1,title:r.title,date,host:r.people[r.host],hostId:r.host,groups,winner})
+ if(r.friendGroup)r.resultKey=secret()
  r.status='finished'
  delete r.boards
  delete r.clock
@@ -170,12 +188,13 @@ export function act(r,user,m){
     break
    case 'add':
     check(!r.groups,'Reopen the lobby to add someone.')
-    check(!r.roster.includes(identify(r,m.name)),'Already in the room.')
+    check(!r.roster.some(id=>sameName(r,id,text(m.name,14))),'Already in the room.')
     addPlayer(r,m.name)
     break
    case 'remove':
     check(r.roster.includes(i))
     for(const [k,v] of Object.entries(r.tokens))if(v===i)delete r.tokens[k]
+    if(r.playerAccounts)delete r.playerAccounts[i]
     r.roster=r.roster.filter(id=>id!==i)
     resetTeams(r)
     break
@@ -292,6 +311,7 @@ export function project(r,user){
  if(host&&r.friendGroup)state.friendGroup=r.friendGroup
  if(r.status==='finished'){
   state.result=r.nights[0]
+  if(r.friendGroup&&role==='player')state.groupResult=true
   if(host&&!r.friendGroup)state.clubKey=r.clubKey
  }
  if(r.status==='playing'){

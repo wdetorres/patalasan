@@ -1,5 +1,6 @@
 import {createHash,randomBytes} from 'node:crypto'
 import {check,GameError,secret,who} from './game.mjs'
+import {saveParticipants,requestRecord,decide,recordsView,resultSeat,upgradeVisitor} from './players.mjs'
 
 const token=/^[a-f0-9]{48}$/
 const fingerprint=value=>createHash('sha256').update(value).digest('hex')
@@ -10,7 +11,8 @@ const day=86400
 const trialSize=3
 const loginRequired='Sign in to continue.'
 const denied='Ask a member for an invitation to this group.'
-const credentials=new Set(['account','beginLogin','googleLogin','signOut','newGroup','myGroup','groupMembers','acceptInvite','resetInvite','saveResult','resumeHost','setGroupArt'])
+const credentials=new Set(['account','beginLogin','googleLogin','signOut','newGroup','myGroup','groupMembers','acceptInvite','resetInvite','saveResult','resumeHost','setGroupArt',
+ 'afterGame','requestGroup','claimGame','reviewRequest','inviteInfo','playerName','joinAsGuest','guestGroup','upgradeGuest'])
 
 function groupArt(slot,value){
  check(slot==='avatar'||slot==='cover','Choose a group picture.')
@@ -46,16 +48,7 @@ function summary(group){
 // guest room. Map only its participants to the group's stable player numbers.
 function appendResult(group,room){
  if(group.saved.includes(room.code))return
- const night=structuredClone(room.nights[0])
- const map=id=>{
-  const name=room.people[id]
-  let index=group.people.findIndex(n=>n.toLowerCase()===name.toLowerCase())
-  if(index===-1)index=group.people.push(name)-1
-  if(room.avatars[id]!=null)group.avatars[index]=room.avatars[id]
-  return index
- }
- night.hostId=map(night.hostId)
- for(const team of night.groups)team.ids=team.ids.map(map)
+ const night=saveParticipants(group,room)
  group.nights.push(night)
  group.nights.sort((a,b)=>b.date.localeCompare(a.date))
  group.nights.forEach((n,i)=>n.n=group.nights.length-i)
@@ -85,6 +78,18 @@ export function accounts(store,readRoom,{
   return 'groups/'+id
  }
  const sessionKey=value=>'sessions/'+fingerprint(value)
+ function guestPass(req){
+  const raw=cookieValue(req,'guest')
+  return raw&&token.test(raw)?fingerprint('guest/'+raw):null
+ }
+ const visitor=(group,pass)=>pass&&group.members.find(m=>m.guest&&m.pass===pass)
+ async function visits(req){
+  const pass=guestPass(req)
+  if(!pass)return []
+  const keys=await store.get('guests/'+pass)||[]
+  const groups=await Promise.all(keys.map(key=>store.get(groupKey(key))))
+  return groups.filter(g=>g&&visitor(g,pass)).map(g=>({id:g.id,name:g.name}))
+ }
  async function current(req,optional=false){
   const raw=cookieValue(req,'session')
   const session=raw&&token.test(raw)&&await store.get(sessionKey(raw))
@@ -121,6 +126,14 @@ export function accounts(store,readRoom,{
  }
  // The index only locates a group. The group document decides which links
  // are valid, including during concurrent joins and link replacements.
+ async function invitation(code){
+  check(typeof code==='string'&&(invitePattern.test(code)||/^[a-f0-9]{96}$/.test(code)),'Invalid group invitation.')
+  const legacy=code.length===96
+  const id=legacy?code.slice(0,48):(await store.get(inviteKey(code)))?.id
+  check(id,expiredInvite)
+  const verify=group=>check(group&&(legacy?group.invite===code.slice(48):group.shortInvite===code),expiredInvite)
+  return {id,verify}
+ }
  async function issueInvite(group,replace=false){
   const code=randomBytes(16).toString('base64url')
   await store.update(inviteKey(code),old=>{
@@ -144,6 +157,28 @@ export function accounts(store,readRoom,{
    catch{console.warn('Could not remove a retired invite index.')}
   }
   return updated
+ }
+ async function joinAsGuest(req,m){
+  const {id,verify}=await invitation(m.invite)
+  check(typeof m.name==='string'&&m.name.trim()&&m.name.length<=14,'Enter a nickname, up to 14 characters.')
+  const raw=guestPass(req)?cookieValue(req,'guest'):secret()
+  const pass=fingerprint('guest/'+raw)
+  const name=m.name.trim()
+  const group=await store.update(groupKey(id),g=>{
+   verify(g)
+   if(!visitor(g,pass))g.members.push({id:secret(),name,guest:true,pass})
+   return g
+  })
+  await store.update('guests/'+pass,keys=>[id,...(keys||[]).filter(key=>key!==id)],180)
+  return {body:{id,name:group.name},cookie:cookie('guest',raw,180*day)}
+ }
+ async function guestGroup(req,id){
+  const pass=guestPass(req)
+  const group=await store.get(groupKey(id))
+  const guest=group&&visitor(group,pass)
+  check(guest,'Open the invitation on the browser where you joined.')
+  const {name,pending}=await sync(group)
+  return {body:{id,name,nickname:guest.name,pending:pending.map(({code,title})=>({code,title}))}}
  }
  async function record(room){
   if(!room.friendGroup||room.status!=='finished')return
@@ -177,6 +212,52 @@ export function accounts(store,readRoom,{
    return g
   })
  }
+ async function player(req,room){
+  const pass=guestPass(req)
+  if(!room.friendGroup||(!cookieValue(req,'session')&&!pass))return
+  // Account matching is optional. A slow or unavailable profile store must
+  // never prevent a player from joining with their room code.
+  const lookup=async()=>{
+   const user=await current(req,true)
+   if(!user&&!pass)return
+   const group=await store.get(groupKey(room.friendGroup))
+   return group?.members.find(m=>m.id===user)||visitor(group,pass)
+  }
+  let timer
+  try{
+   return await Promise.race([lookup(),new Promise(resolve=>{
+    timer=setTimeout(resolve,2000)
+   })])
+  }catch{return undefined}
+  finally{clearTimeout(timer)}
+ }
+ async function afterGame(req,m){
+  check(typeof m.code==='string'&&/^\d{6}$/.test(m.code))
+  const room=await readRoom(m.code)
+  check(room?.friendGroup&&room.status==='finished','Open the final scores for a group game.')
+  const {role,me}=who(room,m.token)
+  check(role==='player','Only players can request to join.')
+  const user=await current(req,m.op==='afterGame')
+  const key=groupKey(room.friendGroup)
+  let group=await store.get(key)
+  if(!group.saved.includes(room.code))group=await record(room)
+  if(m.op==='requestGroup'){
+   const person=await store.get(userKey(user))
+   check(person,loginRequired)
+   group=await store.update(key,g=>{
+    const spot=resultSeat(g,room,me)
+    requestRecord(g,person,spot.key,spot.player,true)
+    return g
+   })
+  }
+  const spot=resultSeat(group,room,me)
+  const member=group.members.find(m=>m.id===user)||visitor(group,guestPass(req))
+  const pending=group.requests?.some(r=>r.user===user&&(r.join&&!member||r.night===spot.key))
+  const alreadyPlayed=!!member&&group.nights.find(n=>(n.key??n.date)===spot.key).groups.some(t=>t.ids.includes(member.playerId))
+  return {body:{name:group.name,nickname:room.people[me],member:!!member,id:member?group.id:undefined,
+   owner:group.owner===user,alreadyPlayed,guest:!!member?.guest,
+   linked:!!spot.linked,mine:!!member&&spot.linked===member,pending:!!pending}}
+ }
  async function guard(req,room,key){
   if(room.friendGroup&&room.hostKey===key)check(await current(req)===room.hostAccount,loginRequired)
  }
@@ -194,17 +275,46 @@ export function accounts(store,readRoom,{
    if(raw&&token.test(raw))await store.remove(sessionKey(raw))
    return {body:{signedOut:true},cookie:cookie('session','',0)}
   }
+  if(m.op==='playerName'){
+   const user=await current(req,true)
+   const person=user&&await store.get(userKey(user))
+   return {body:{name:person?.name||''}}
+  }
+  if(m.op==='joinAsGuest')return joinAsGuest(req,m)
+  if(m.op==='guestGroup')return guestGroup(req,m.id)
+  if(m.op==='inviteInfo'){
+   const {id,verify}=await invitation(m.invite)
+   const group=await store.get(groupKey(id))
+   verify(group)
+   const guest=visitor(group,guestPass(req))
+   return {body:{name:group.name,visit:guest?group.id:undefined}}
+  }
+  if(m.op==='afterGame'||m.op==='requestGroup')return afterGame(req,m)
   if(m.op==='groupMembers'){
    const {user,group}=await membership(req,m.id)
-   return {body:{members:group.members.map(({id,name})=>({name,owner:id===group.owner,you:id===user}))}}
+   return {body:{members:group.members.map(({id,name,guest})=>({name,owner:id===group.owner,you:id===user,guest:guest||undefined}))}}
   }
   const id=await current(req,m.op==='account')
-  if(!id)return {body:{available:!!clientId,account:null}}
+  if(!id)return {body:{available:!!clientId,account:null,visits:await visits(req)}}
   const person=await store.get(userKey(id))
   check(person,loginRequired)
   if(m.op==='account'){
    const groups=await Promise.all(person.groups.map(key=>store.get(groupKey(key))))
-   return {body:{account:{name:person.name},groups:groups.filter(g=>g?.members.some(x=>x.id===id)).map(summary)}}
+   return {body:{account:{name:person.name},visits:await visits(req),groups:groups.filter(g=>g?.members.some(x=>x.id===id)).map(summary)}}
+  }
+  if(m.op==='upgradeGuest'){
+   const pass=guestPass(req)
+   const key=groupKey(m.id)
+   const group=await store.get(key)
+   check(group&&visitor(group,pass),denied)
+   await addMembership(id,m.id)
+   await store.update(key,g=>{
+    const guest=visitor(g,pass)
+    check(guest,denied)
+    upgradeVisitor(g,guest,person)
+    return g
+   })
+   return {body:{id:m.id}}
   }
   if(m.op==='newGroup'){
    const key=secret(),name=groupName(m.name)
@@ -222,13 +332,9 @@ export function accounts(store,readRoom,{
    return {body:summary(group)}
   }
   if(m.op==='acceptInvite'){
-   const code=m.invite
-   check(typeof code==='string'&&(invitePattern.test(code)||/^[a-f0-9]{96}$/.test(code)),'Invalid group invitation.')
-   const legacy=code.length===96
-   const key=legacy?code.slice(0,48):(await store.get(inviteKey(code)))?.id
-   check(key,expiredInvite)
+   const {id:key,verify}=await invitation(m.invite)
    const group=await store.update(groupKey(key),g=>{
-    check(g&&(legacy?g.invite===code.slice(48):g.shortInvite===code),expiredInvite)
+    verify(g)
     if(!g.members.some(x=>x.id===id))g.members.push({id,name:person.name})
     return g
    })
@@ -236,6 +342,26 @@ export function accounts(store,readRoom,{
    return {body:summary(group)}
   }
   let {group}=await membership(req,m.id)
+  if(m.op==='claimGame'){
+   await store.update(groupKey(m.id),g=>{
+    requestRecord(g,person,m.night,m.player)
+    return g
+   })
+   return {body:{linked:group.owner===id}}
+  }
+  if(m.op==='reviewRequest'){
+   check(group.owner===id,'Only the group owner can review requests.')
+   const request=group.requests?.find(r=>r.key===m.key)
+   check(request&&typeof m.approve==='boolean','That request is no longer pending.')
+   // The account list is an index only. Membership becomes visible when
+   // the group update commits, even if a concurrent review wins the race.
+   if(request.join&&m.approve)await addMembership(request.user,m.id)
+   await store.update(groupKey(m.id),g=>{
+    decide(g,id,m.key,m.approve)
+    return g
+   })
+   return {body:{reviewed:true}}
+  }
   if(m.op==='setGroupArt'){
    check(group.owner===id,'Only the group owner can change these pictures.')
    const value=groupArt(m.slot,m.value)
@@ -266,7 +392,7 @@ export function accounts(store,readRoom,{
   group=await sync(group)
   const owner=group.owner===id
   if(owner&&!group.shortInvite)group=await issueInvite(group)
-  return {body:{...summary(group),owner,cover:cover?.image??null,invite:owner?group.shortInvite:undefined,
+  return {body:{...summary(group),...recordsView(group,id),owner,cover:cover?.image??null,invite:owner?group.shortInvite:undefined,
    names:group.members.map(member=>member.name),people:group.people,avatars:group.avatars,nights:group.nights,
    pending:group.pending.map(({code,title,host})=>({code,title,mine:host===id}))}}
  }
@@ -276,5 +402,5 @@ export function accounts(store,readRoom,{
    return user
   })
  }
- return {handles:op=>credentials.has(op),dispatch,prepare,register,record,guard}
+ return {handles:op=>credentials.has(op),dispatch,prepare,register,record,guard,player}
 }
