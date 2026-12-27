@@ -31,11 +31,23 @@ export function hostedApp(blob,namespace){
  }
 
  async function read(code,etag){
-  const file=await blob.get(roomPath(code),{...fresh,ifNoneMatch:etag})
+  const file=await blob.get(roomPath(code),{...fresh,ifNoneMatch:etag,headers:{'Accept-Encoding':'identity'}})
   check(file,'Room not found. Check the code.')
   if(file.statusCode===304)return null
   const room=await new Response(file.stream).json()
   return {room,etag:file.blob.etag}
+ }
+ // The delivery response may have a weak or encoded ETag. Only use the
+ // storage API's own version for writes. Fetch it *before* reading the
+ // document so a change between the two calls always fails the condition.
+ async function readForWrite(code){
+  const metadata=await blob.head(roomPath(code)).catch(error=>{
+   if(error instanceof blob.BlobNotFoundError)throw new GameError('Room not found. Check the code.')
+   throw error
+  })
+  check(metadata.etag,'Room is syncing. Please try again.')
+  const {room}=await read(code)
+  return {room,etag:metadata.etag}
  }
  async function write(room,etag){
   room.version++
@@ -43,11 +55,11 @@ export function hostedApp(blob,namespace){
    access,contentType:'application/json',addRandomSuffix:false,
    allowOverwrite:!!etag,ifMatch:etag
   })
-  publish({room,etag:result.etag})
+  publish({room,etag:result.etag,committed:true})
  }
  async function invitation(key){
   check(typeof key==='string'&&/^\d{6}[a-f0-9]{48}$/.test(key),'Invalid host invitation.')
-  const previous=await read(key.slice(0,6))
+  const previous=await readForWrite(key.slice(0,6))
   check(previous.room.status==='finished'&&previous.room.clubKey===key&&!previous.room.used,'This host invitation has expired.')
   return previous
  }
@@ -150,7 +162,7 @@ export function hostedApp(blob,namespace){
    // Another instance may have moved the client ahead of our local feed.
    // Never validate a new action against an older phase or roster.
    const cached=feeds.get(m.code)?.current
-   const current=!attempt&&cached&&m.version<=cached.room.version?cached:await read(m.code)
+   const current=!attempt&&cached?.committed&&m.version<=cached.room.version?cached:await readForWrite(m.code)
    const r=structuredClone(current.room)
    let result,remove=[]
    if(m.op==='join'){

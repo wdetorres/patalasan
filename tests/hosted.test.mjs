@@ -20,7 +20,7 @@ function storage(){
    const file=files.get(key)
    if(!file)return null
    if(opts.ifNoneMatch===file.etag)return {statusCode:304}
-   return {statusCode:200,stream:new Response(file.value).body,blob:{etag:file.etag}}
+   return {statusCode:200,stream:new Response(file.value).body,blob:{etag:'W/"'+file.etag+'"'}}
   },
   async put(key,value,opts){
    assert.equal(opts.access,'private')
