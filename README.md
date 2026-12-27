@@ -1,4 +1,4 @@
-# Trivia Night
+# patalasan
 
 We take turns hosting trivia nights. Whoever’s up writes questions for the group, and everyone else writes their answers on whiteboards.
 
@@ -6,8 +6,8 @@ The idea is to turn each phone into a whiteboard. The app handles collecting ans
 
 ## What we want to do
 
-- **Host** — Write questions, add photos, open a live room, and keep score. Each host gets to put their own spin on the rounds.
-- **Player** — Join the room from a phone or browser, follow along in real time, and either pick an option or write an answer.
+- **Hosts** write questions, add photos, open a live room, and keep score. Each host gets to put their own spin on the rounds.
+- **Players** join the room from a phone or browser, follow along in real time, and either pick an option or write an answer.
 
 ## One round to try
 
