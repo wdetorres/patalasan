@@ -59,8 +59,9 @@ test('hosted rooms handle competing writes, live streams, photos and single-use 
  assert.equal((await media()).status,200)
  await call(b,'putQuestion',{...host,i:0,question:{t:'What floor?',round:'Round 1',a:'17',p:1,swatch:0,photo:id}})
  await call(a,'draw',host)
- await call(a,'revealTeams',host)
- await call(a,'launch',host)
+ const latest=await call(b,'revealTeams',host)
+ // The launch reaches worker A before its feed sees B's team reveal.
+ await call(a,'launch',{...host,version:latest.version})
  const result=await call(a,'finish',{...host,i:0,index:0,phase:0})
  assert.equal((await media()).status,404)
  let streamed=''

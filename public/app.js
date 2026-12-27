@@ -53,7 +53,7 @@ async function api(op,data){
  return (await request({...data,op})).json()
 }
 async function send(op,data={}){
- const state=await api(op,{...session,index:room.index,phase:room.phase,...data})
+ const state=await api(op,{...session,version:room.version,index:room.index,phase:room.phase,...data})
  accept(state)
 }
 // Both the command response and stream can carry the same update.
@@ -269,7 +269,12 @@ async function action(button){
 }
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-go]')
- if(button)action(button).catch(report)
+ if(!button||button.disabled)return
+ const waitForHost=room?.role==='host'&&/^(step|award|saveNight|timer|resetTimer|launch|draw|revealTeams|pauseDraw|adjust|plus|minus)(:|$)/.test(button.dataset.go)
+ if(waitForHost)button.disabled=true
+ action(button).catch(report).finally(()=>{
+  if(waitForHost&&button.isConnected)button.disabled=false
+ })
 })
 document.addEventListener('input',event=>{
  const el=event.target

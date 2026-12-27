@@ -147,7 +147,10 @@ export function hostedApp(blob,namespace){
  async function mutate(m){
   let uploaded
   for(let attempt=0;attempt<10;attempt++){
-   const current=(!attempt&&feeds.get(m.code)?.current)||await read(m.code)
+   // Another instance may have moved the client ahead of our local feed.
+   // Never validate a new action against an older phase or roster.
+   const cached=feeds.get(m.code)?.current
+   const current=!attempt&&cached&&m.version<=cached.room.version?cached:await read(m.code)
    const r=structuredClone(current.room)
    let result,remove=[]
    if(m.op==='join'){
