@@ -118,7 +118,7 @@ function home(){
 
 function exampleBoards(reveal){
  const demo=$('.example')
- demo.classList.toggle('revealed',reveal)
+ demo.classList.toggle('boardsShown',reveal)
  $('.miniBoards').innerHTML=['Sinigang Gang','Quiz Ko Lang'].map((name,i)=>`<div>
   <b>${reveal?['Migs','The host'][i]:ico('lock',25)}</b>
   <span>${face(i?1:0)}${name}</span>
